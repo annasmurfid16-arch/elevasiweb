@@ -1,7 +1,7 @@
 const goRows=document.getElementById("goRows"),returnRows=document.getElementById("returnRows"),errorBox=document.getElementById("error");
 let chart=null;
-const POINT_COUNT=7,SEGMENT_COUNT=6;
-const pointNames=["BM 1","Titik 2","Titik 3","Titik 4","Titik 5","Titik 6","BM 2"];
+const POINT_COUNT=8,SEGMENT_COUNT=7;
+const pointNames=["BM 1","Patok 2","Patok 3","Patok 4","Patok 5","Patok 6","Patok 7","BM 2"];
 const selectors=[".baBS",".btBS",".bbBS",".baFS",".btFS",".bbFS"];
 function addSetup(t,v=null){
  const n=t.rows.length+1,r=document.createElement("tr");
@@ -16,7 +16,7 @@ function val(r,q){const x=r.querySelector(q).value.trim();return x===""?NaN:Numb
 function fmt(n,d=3){return Number(n).toFixed(d);}
 function dist(a,b,k,c){return k*(a-b)+c;}
 function read(t,name,k,c){
- if(t.rows.length!==SEGMENT_COUNT)throw Error("Pengukuran "+name+" harus tepat 6 ruas untuk menghubungkan 7 titik (BM 1 sampai BM 2). Saat ini ada "+t.rows.length+" ruas.");
+ if(t.rows.length!==SEGMENT_COUNT)throw Error("Pengukuran "+name+" harus tepat 7 ruas untuk menghubungkan 8 patok (BM 1 sampai BM 2). Saat ini ada "+t.rows.length+" ruas.");
  return [...t.rows].map((r,i)=>{
   const a=val(r,".baBS"),b=val(r,".btBS"),d=val(r,".bbBS"),e=val(r,".baFS"),f=val(r,".btFS"),g=val(r,".bbFS"),v=[a,b,d,e,f,g];
   if(!v.every(Number.isFinite)||v.some(x=>x<0))throw Error("Lengkapi enam bacaan BA, BT, BB pada pengukuran "+name+", ruas "+(i+1)+".");
@@ -26,7 +26,7 @@ function read(t,name,k,c){
 }
 function projectData(){
  const ids=["startElevation","knownEnd","stadiaK","stadiaC"];
- return{format:"ElevasiWebProject",version:"0.6",savedAt:new Date().toISOString(),values:Object.fromEntries(ids.map(id=>[id,document.getElementById(id).value])),go:[...goRows.rows].map(r=>selectors.map(q=>r.querySelector(q).value)),back:[...returnRows.rows].map(r=>selectors.map(q=>r.querySelector(q).value))};
+ return{format:"ElevasiWebProject",version:"0.7",savedAt:new Date().toISOString(),values:Object.fromEntries(ids.map(id=>[id,document.getElementById(id).value])),go:[...goRows.rows].map(r=>selectors.map(q=>r.querySelector(q).value)),back:[...returnRows.rows].map(r=>selectors.map(q=>r.querySelector(q).value))};
 }
 function saveProject(){
  const blob=new Blob([JSON.stringify(projectData(),null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");
@@ -39,7 +39,7 @@ function loadProject(p){
  goRows.innerHTML="";returnRows.innerHTML="";
  p.go.forEach(v=>addSetup(goRows,v));p.back.forEach(v=>addSetup(returnRows,v));updateDistances();
  document.getElementById("results").hidden=true;if(chart){chart.destroy();chart=null;}
- const msg=p.go.length===6&&p.back.length===6?"Project berhasil dibuka: 6 ruas pergi dan 6 ruas pulang.": "Project dibuka. Periksa jumlah ruas: versi DATUM ini memerlukan tepat 6 ruas pergi dan 6 ruas pulang; file ini berisi "+p.go.length+" dan "+p.back.length+".";
+ const msg=p.go.length===7&&p.back.length===7?"Project berhasil dibuka: 7 ruas pergi dan 7 ruas pulang.": "Project dibuka. Periksa jumlah ruas: versi DATUM ini memerlukan tepat 7 ruas pergi dan 7 ruas pulang; file ini berisi "+p.go.length+" dan "+p.back.length+".";
  document.getElementById("projectStatus").textContent=msg;
 }
 function calculate(){
