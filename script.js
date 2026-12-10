@@ -1,5 +1,5 @@
 const goRows=document.getElementById("goRows"),returnRows=document.getElementById("returnRows"),errorBox=document.getElementById("error");
-let chart=null;
+let reportChart=null,propChart=null;
 const POINT_COUNT=8,SEGMENT_COUNT=7;
 const pointNames=["BM 1","Patok 2","Patok 3","Patok 4","Patok 5","Patok 6","Patok 7","BM 2"];
 const selectors=[".baBS",".btBS",".bbBS",".baFS",".btFS",".bbFS"];
@@ -38,7 +38,7 @@ function loadProject(p){
  ["startElevation","knownEnd","stadiaK","stadiaC"].forEach(id=>{if(p.values[id]!==undefined)document.getElementById(id).value=p.values[id];});
  goRows.innerHTML="";returnRows.innerHTML="";
  p.go.forEach(v=>addSetup(goRows,v));p.back.forEach(v=>addSetup(returnRows,v));updateDistances();
- document.getElementById("results").hidden=true;if(chart){chart.destroy();chart=null;}
+ document.getElementById("results").hidden=true;if(reportChart){reportChart.destroy();reportChart=null;}if(propChart){propChart.destroy();propChart=null;}
  const msg=p.go.length===7&&p.back.length===7?"Project berhasil dibuka: 7 ruas pergi dan 7 ruas pulang.": "Project dibuka. Periksa jumlah ruas: versi DATUM ini memerlukan tepat 7 ruas pergi dan 7 ruas pulang; file ini berisi "+p.go.length+" dan "+p.back.length+".";
  document.getElementById("projectStatus").textContent=msg;
 }
@@ -47,40 +47,16 @@ function calculate(){
  try{
   const h1=Number(document.getElementById("startElevation").value),h2=Number(document.getElementById("knownEnd").value),k=Number(document.getElementById("stadiaK").value),c=Number(document.getElementById("stadiaC").value);
   if(![h1,h2,k,c].every(Number.isFinite)||k<=0)throw Error("Periksa elevasi kontrol dan konstanta stadia; K harus > 0.");
-  const go=read(goRows,"pergi",k,c),back=read(returnRows,"pulang",k,c),rev=[...back].reverse();
-  const goTotal=go.reduce((s,x)=>s+x.dh,0),backForward=-back.reduce((s,x)=>s+x.dh,0);
-  const mean=go.map((x,i)=>(x.dh-rev[i].dh)/2);
-  const lengths=go.map((x,i)=>(x.length+rev[i].length)/2);
-  const totalLength=lengths.reduce((s,x)=>s+x,0);
-  if(lengths.some(x=>!Number.isFinite(x)||x<=0)||totalLength<=0)throw Error("Jarak setiap ruas harus lebih besar dari nol.");
-  const meanTotal=mean.reduce((s,x)=>s+x,0),computedEnd=h1+meanTotal,misclosure=h2-computedEnd;
-  let cumulative=0,prevElevation=h1;
-  const points=[{label:pointNames[0],sta:0,h:h1,dh:0,len:0,slope:null}],segments=[];
-  mean.forEach((dh,i)=>{
-   cumulative+=lengths[i];
-   const correction=misclosure*(cumulative/totalLength);
-   const rawElevation=h1+mean.slice(0,i+1).reduce((s,x)=>s+x,0);
-   const corrected=rawElevation+correction;
-   const correctedDh=corrected-prevElevation;
-   const slope=correctedDh/lengths[i]*100;
-   const point={label:pointNames[i+1],sta:cumulative,h:corrected,dh:correctedDh,len:lengths[i],slope};
-   points.push(point);
-   segments.push({from:pointNames[i],to:pointNames[i+1],dh,go:go[i].dh,back:-rev[i].dh,len:lengths[i],correction,h:corrected});
-   prevElevation=corrected;
-  });
-  document.getElementById("totalDh").textContent=fmt(goTotal)+" m";
-  document.getElementById("computedEnd").textContent=fmt(computedEnd)+" m";
-  document.getElementById("closureError").textContent=fmt(misclosure)+" m";
-  document.querySelector(".metric:nth-child(1) span").textContent="ΔH total pergi";
-  document.querySelector(".metric:nth-child(1) small").textContent="BM 1 → BM 2";
-  document.querySelector(".metric:nth-child(2) span").textContent="Elevasi BM 2 hasil rata-rata";
-  document.querySelector(".metric:nth-child(2) small").textContent="Sebelum koreksi penutup";
-  document.getElementById("closureNote").textContent="Koreksi menuju elevasi kontrol BM 2: "+fmt(h2)+" m.";
-  document.querySelector(".metric:nth-child(3) small").textContent="Elevasi kontrol − elevasi hasil hitung";
-  document.getElementById("resultRows").innerHTML=segments.map(s=>"<tr><td>"+s.from+" → "+s.to+"</td><td>"+fmt(s.dh)+"</td><td>"+fmt(s.go)+"</td><td>"+fmt(s.back)+"</td><td>"+fmt(s.len,2)+"</td><td>"+fmt(s.correction)+"</td><td>"+fmt(s.h)+"</td></tr>").join("");
-  document.getElementById("longSectionRows").innerHTML=points.map((p,i)=>"<tr><td>"+p.label+"</td><td>"+fmt(p.h)+"</td><td>"+(i?fmt(p.len,2):"—")+"</td><td>"+fmt(p.sta,2)+"</td><td>"+(i?fmt(p.dh):"—")+"</td><td>"+(i?fmt(p.slope,3)+"%":"—")+"</td></tr>").join("");
-  document.getElementById("methodNote").textContent="Rata-rata ΔH tiap ruas dihitung dari pengukuran pergi dan pulang yang telah disamakan arahnya. Elevasi BM 2 sebelum koreksi = "+fmt(computedEnd)+" m; elevasi kontrol = "+fmt(h2)+" m; kesalahan penutup = "+fmt(misclosure)+" m. Koreksi dibagikan proporsional terhadap jarak kumulatif. Total jarak = "+fmt(totalLength,2)+" m.";
-  document.getElementById("results").hidden=false;drawChart(points);document.getElementById("results").scrollIntoView({behavior:"smooth",block:"start"});
+  const go=read(goRows,"pergi",k,c),back=read(returnRows,"pulang",k,c),rev=[...back].reverse(),mean=go.map((x,i)=>(x.dh-rev[i].dh)/2),goTotal=go.reduce((sum,x)=>sum+x.dh,0),meanTotal=mean.reduce((sum,x)=>sum+x,0),computedEnd=h1+meanTotal,misclosure=h2-computedEnd;
+  const build=(lengths,equal)=>{
+   const total=lengths.reduce((sum,x)=>sum+x,0);if(lengths.some(x=>!Number.isFinite(x)||x<=0)||total<=0)throw Error("Jarak setiap ruas harus lebih besar dari nol.");
+   let cumulative=0,previous=h1;const points=[{label:"BM 2",sta:0,h:h1,dh:0,len:0,slope:null}],segments=[];
+   mean.forEach((dh,i)=>{cumulative+=lengths[i];const correction=equal?misclosure/mean.length:misclosure*(cumulative/total),raw=h1+mean.slice(0,i+1).reduce((sum,x)=>sum+x,0),corrected=raw+correction,correctedDh=corrected-previous,slope=correctedDh/lengths[i]*100;points.push({label:pointNames[i+1],sta:cumulative,h:corrected,dh:correctedDh,len:lengths[i],slope});segments.push({from:pointNames[i],to:pointNames[i+1],dh,len:lengths[i],correction,h:corrected,correctedDh});previous=corrected;});
+   return{points,segments,total};
+  };
+  const report=build(go.map(x=>x.length),true),prop=build(go.map((x,i)=>(x.length+rev[i].length)/2),false);
+  const fill=(prefix,result)=>{document.getElementById(prefix+"Dh").textContent=fmt(goTotal)+" m";document.getElementById(prefix+"End").textContent=fmt(computedEnd)+" m";document.getElementById(prefix+"Misclosure").textContent=fmt(misclosure)+" m";document.getElementById(prefix+"Rows").innerHTML=result.segments.map(x=>"<tr><td>"+x.from+" → "+x.to+"</td><td>"+fmt(x.dh)+"</td><td>"+fmt(x.len,2)+"</td><td>"+fmt(x.correction)+"</td><td>"+fmt(x.correctedDh)+"</td><td>"+fmt(x.h)+"</td></tr>").join("");document.getElementById(prefix+"ProfileRows").innerHTML=result.points.map((p,i)=>"<tr><td>"+p.label+"</td><td>"+fmt(p.h)+"</td><td>"+(i?fmt(p.len,2):"—")+"</td><td>"+fmt(p.sta,2)+"</td><td>"+(i?fmt(p.dh):"—")+"</td><td>"+(i?fmt(p.slope,3)+"%":"—")+"</td></tr>").join("");document.getElementById(prefix+"Note").textContent="Misclosure = "+fmt(misclosure)+" m. Total jarak = "+fmt(result.total,2)+" m. Elevasi akhir setelah koreksi = "+fmt(result.points.at(-1).h)+" m.";};
+  fill("report",report);fill("prop",prop);document.getElementById("results").hidden=false;drawChart("reportChart",report.points);drawChart("propChart",prop.points);showMethod("report");document.getElementById("results").scrollIntoView({behavior:"smooth",block:"start"});
  }catch(e){errorBox.textContent=e.message;}
 }
 const profileLabelsPlugin={
@@ -100,26 +76,14 @@ const profileLabelsPlugin={
   ctx.restore();
  }
 };
-function drawChart(points){
- if(chart)chart.destroy();
- chart=new Chart(document.getElementById("profileChart"),{
-  type:"line",
-  data:{datasets:[{label:"Elevasi terkoreksi",data:points.map(p=>({x:p.sta,y:p.h,label:p.label})),borderColor:"#176b50",backgroundColor:"#176b50",borderWidth:2.2,pointRadius:4.5,pointHoverRadius:6,tension:0,fill:false}]},
-  plugins:[profileLabelsPlugin],
-  options:{
-   responsive:true,maintainAspectRatio:false,parsing:false,
-   layout:{padding:{top:30,right:22,bottom:24,left:12}},
-   plugins:{
-    legend:{display:true,labels:{usePointStyle:true,boxWidth:7,font:{size:10}}},
-    tooltip:{callbacks:{title:a=>points[a[0].dataIndex].label,label:a=>"STA "+fmt(a.parsed.x,2)+" m · Elevasi "+fmt(a.parsed.y,3)+" m"}}
-   },
-   scales:{
-    x:{type:"linear",title:{display:true,text:"Jarak kumulatif / STA (m)",font:{weight:"bold",size:11}},grid:{color:"#d9e2dc",lineWidth:1,borderDash:[4,4]},ticks:{font:{size:10},callback:v=>Number(v).toFixed(0)}},
-    y:{title:{display:true,text:"Elevasi (m)",font:{weight:"bold",size:11}},grid:{color:"#d9e2dc",lineWidth:1,borderDash:[4,4]},ticks:{font:{size:10},callback:v=>Number(v).toFixed(2)}}
-   }
-  }
- });
+function drawChart(canvasId,points){
+ const old=canvasId==="reportChart"?reportChart:propChart;if(old)old.destroy();
+ const instance=new Chart(document.getElementById(canvasId),{type:"line",data:{datasets:[{label:"Elevasi terkoreksi",data:points.map(p=>({x:p.sta,y:p.h,label:p.label})),borderColor:"#176b50",backgroundColor:"#176b50",borderWidth:2.2,pointRadius:4.5,pointHoverRadius:6,tension:0,fill:false}]},plugins:[profileLabelsPlugin],options:{responsive:true,maintainAspectRatio:false,parsing:false,layout:{padding:{top:30,right:22,bottom:24,left:12}},plugins:{legend:{display:true,labels:{usePointStyle:true,boxWidth:7,font:{size:10}}},tooltip:{callbacks:{title:a=>points[a[0].dataIndex].label,label:a=>"STA "+fmt(a.parsed.x,2)+" m · Elevasi "+fmt(a.parsed.y,3)+" m"}}},scales:{x:{type:"linear",title:{display:true,text:"Jarak kumulatif / STA (m)",font:{weight:"bold",size:11}},grid:{color:"#d9e2dc",lineWidth:1,borderDash:[4,4]},ticks:{font:{size:10},callback:v=>Number(v).toFixed(0)}},y:{title:{display:true,text:"Elevasi (m)",font:{weight:"bold",size:11}},grid:{color:"#d9e2dc",lineWidth:1,borderDash:[4,4]},ticks:{font:{size:10},callback:v=>Number(v).toFixed(2)}}}});
+ if(canvasId==="reportChart")reportChart=instance;else propChart=instance;
 }
+function showMethod(which){const report=which==="report";document.getElementById("reportPage").classList.toggle("active",report);document.getElementById("proportionalPage").classList.toggle("active",!report);document.getElementById("tabReport").classList.toggle("active",report);document.getElementById("tabProportional").classList.toggle("active",!report);}
+document.getElementById("tabReport").addEventListener("click",()=>showMethod("report"));
+document.getElementById("tabProportional").addEventListener("click",()=>showMethod("proportional"));
 function updateDistances(){
  const k=Number(document.getElementById("stadiaK").value),c=Number(document.getElementById("stadiaC").value);
  [goRows,returnRows].forEach(t=>[...t.rows].forEach(r=>{
@@ -140,6 +104,6 @@ document.getElementById("reset").addEventListener("click",()=>{
  document.getElementById("stadiaK").value="100";document.getElementById("stadiaC").value="0";
  goRows.innerHTML="";returnRows.innerHTML="";
  for(let i=0;i<SEGMENT_COUNT;i++){addSetup(goRows);addSetup(returnRows);}
- document.getElementById("results").hidden=true;errorBox.textContent="";if(chart){chart.destroy();chart=null;}
+ document.getElementById("results").hidden=true;errorBox.textContent="";if(reportChart){reportChart.destroy();reportChart=null;}if(propChart){propChart.destroy();propChart=null;}
 });
 for(let i=0;i<SEGMENT_COUNT;i++){addSetup(goRows);addSetup(returnRows);}
