@@ -5,3 +5,12 @@
 @media(max-width:650px){.direction-title{align-items:flex-start;flex-direction:column}.direction-title .button{width:100%}}
 
 .project-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px}.project-actions span{font-size:11px;color:var(--muted)}.long-section-wrap{height:360px}.print-actions{justify-content:flex-end}@media print{.topbar,.intro,.setup-panel,footer,.print-actions{display:none!important}.container{width:100%}.results{display:block!important;padding:0}.panel{box-shadow:none;break-inside:avoid}.long-section-wrap{height:300px}}
+/* DATUM v0.6 — engineering long-section presentation */
+.long-section-wrap{height:430px;background:#fff;border:1px solid #dfe7e1;border-radius:10px;padding:12px 10px 8px}
+.chart-panel .section-heading p{line-height:1.6}
+.chart-panel .result-table{min-width:760px}
+.chart-panel .result-table th{background:#f1f5f2;color:#52645a;border-bottom:1px solid #dce5df}
+.chart-panel .result-table td{border-bottom:1px solid #e8eee9}
+.chart-panel .result-table td:nth-child(2),.chart-panel .result-table td:nth-child(4){font-variant-numeric:tabular-nums}
+@media(max-width:650px){.long-section-wrap{height:390px;padding:8px 4px}.chart-panel .result-table{min-width:700px}}
+@media print{.long-section-wrap{height:360px!important;border:1px solid #aab8af!important}.chart-panel .result-table{min-width:0!important;font-size:9px}.chart-panel .result-table td,.chart-panel .result-table th{padding:6px 4px}}
