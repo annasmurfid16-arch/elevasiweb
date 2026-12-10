@@ -3,3 +3,5 @@
 .direction-title{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
 .direction-title h3{font:700 14px Manrope,sans-serif;margin:0;color:var(--ink)}
 @media(max-width:650px){.direction-title{align-items:flex-start;flex-direction:column}.direction-title .button{width:100%}}
+
+.project-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px}.project-actions span{font-size:11px;color:var(--muted)}.long-section-wrap{height:360px}.print-actions{justify-content:flex-end}@media print{.topbar,.intro,.setup-panel,footer,.print-actions{display:none!important}.container{width:100%}.results{display:block!important;padding:0}.panel{box-shadow:none;break-inside:avoid}.long-section-wrap{height:300px}}

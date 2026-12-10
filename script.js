@@ -1,123 +1,14 @@
-const goRows = document.getElementById("goRows");
-const returnRows = document.getElementById("returnRows");
-const errorBox = document.getElementById("error");
-let chart = null;
-
-function addSetup(target) {
-  const n = target.rows.length + 1;
-  const tr = document.createElement("tr");
-  tr.innerHTML = `
-    <td>Setup ${n}</td>
-    <td><input type="number" step="0.001" min="0" class="baBS" placeholder="BA" aria-label="BA BS"></td>
-    <td><input type="number" step="0.001" min="0" class="btBS" placeholder="BT" aria-label="BT BS"></td>
-    <td><input type="number" step="0.001" min="0" class="bbBS" placeholder="BB" aria-label="BB BS"></td>
-    <td><input type="number" step="0.001" min="0" class="baFS" placeholder="BA" aria-label="BA FS"></td>
-    <td><input type="number" step="0.001" min="0" class="btFS" placeholder="BT" aria-label="BT FS"></td>
-    <td><input type="number" step="0.001" min="0" class="bbFS" placeholder="BB" aria-label="BB FS"></td>
-    <td class="distance-cell">—</td>
-    <td><button class="remove-row" type="button" aria-label="Hapus setup">×</button></td>`;
-  tr.querySelector(".remove-row").addEventListener("click", () => { tr.remove(); renumber(target); updateDistances(); });
-  tr.querySelectorAll("input").forEach(input => input.addEventListener("input", updateDistances));
-  target.appendChild(tr);
-}
-function renumber(target) {
-  [...target.rows].forEach((row,i) => row.cells[0].textContent = `Setup ${i+1}`);
-}
-function val(row, selector) {
-  const raw = row.querySelector(selector).value.trim();
-  return raw === "" ? NaN : Number(raw);
-}
-function fmt(n, d=3) { return Number(n).toFixed(d); }
-function dist(upper, lower, k, c) { return k * (upper-lower) + c; }
-function readDirection(target, label, k, c) {
-  if (!target.rows.length) throw new Error(`Tambahkan minimal satu setup untuk pengukuran ${label}.`);
-  return [...target.rows].map((row,i) => {
-    const bu=val(row,".baBS"), bm=val(row,".btBS"), bl=val(row,".bbBS");
-    const fu=val(row,".baFS"), fm=val(row,".btFS"), fl=val(row,".bbFS");
-    if (![bu,bm,bl,fu,fm,fl].every(Number.isFinite) || [bu,bm,bl,fu,fm,fl].some(x=>x<0))
-      throw new Error(`Lengkapi enam bacaan BA, BT, BB pada pengukuran ${label}, setup ${i+1}.`);
-    if (!(bu>=bm && bm>=bl && fu>=fm && fm>=fl))
-      throw new Error(`Urutan bacaan harus BA ≥ BT ≥ BB pada pengukuran ${label}, setup ${i+1}.`);
-    const db=dist(bu,bl,k,c), df=dist(fu,fl,k,c);
-    return {dh:bm-fm, db, df, length:db+df};
-  });
-}
-function calculate() {
-  errorBox.textContent="";
-  try {
-    const h1=Number(document.getElementById("startElevation").value);
-    const h7=Number(document.getElementById("knownEnd").value);
-    const k=Number(document.getElementById("stadiaK").value);
-    const c=Number(document.getElementById("stadiaC").value);
-    if (![h1,h7,k,c].every(Number.isFinite) || k<=0) throw new Error("Periksa elevasi kontrol dan konstanta stadia. K harus lebih besar dari nol.");
-    const go=readDirection(goRows,"pergi",k,c);
-    const back=readDirection(returnRows,"pulang",k,c);
-    if(go.length!==back.length) throw new Error("Jumlah setup pergi dan pulang harus sama agar setiap ruas dapat dibandingkan.");
-    if(go.some(x=>x.length<=0) || back.some(x=>x.length<=0)) throw new Error("Jarak optis harus lebih besar dari nol.");
-    const known=h7-h1;
-    const goTotal=go.reduce((s,x)=>s+x.dh,0);
-    const backOrdered=[...back].reverse();
-    const backRaw=back.reduce((s,x)=>s+x.dh,0);
-    const backForward=-backRaw;
-    const goClosure=goTotal-known;
-    const backClosure=backForward-known;
-    const meanTotal=(goTotal+backForward)/2;
-    const meanSegments=go.map((g,i)=>(g.dh-backOrdered[i].dh)/2);
-    const totalLength=go.reduce((s,x,i)=>s+(x.length+backOrdered[i].length)/2,0);
-    let cumulative=0, cumulativeLength=0;
-    const points=[{label:"Titik 1",raw:h1,corrected:h1}];
-    const rows=meanSegments.map((dh,i)=>{
-      cumulative+=dh;
-      const length=(go[i].length+backOrdered[i].length)/2;
-      cumulativeLength+=length;
-      const raw=h1+cumulative;
-      const correction=(known-(h1+meanTotal))*(cumulativeLength/totalLength);
-      const corrected=raw+correction;
-      points.push({label:`Titik ${i+2}`,raw,corrected});
-      return {i:i+1,dh,length,go:go[i].dh,back:-backOrdered[i].dh,correction,corrected};
-    });
-    document.getElementById("totalDh").textContent=`${goTotal>=0?"+":""}${fmt(goTotal)} m`;
-    document.getElementById("computedEnd").textContent=`${fmt(backForward)} m`;
-    document.getElementById("closureError").textContent=`${fmt(goTotal-backForward)} m`;
-    document.getElementById("closureNote").textContent="Selisih total ΔH pergi dan pulang (orientasi 1 → 7)";
-    document.querySelector(".metric:nth-child(1) span").textContent="ΔH total pergi";
-    document.querySelector(".metric:nth-child(2) span").textContent="ΔH total pulang (dibalik)";
-    document.querySelector(".metric:nth-child(2) small").textContent="Sudah disamakan arah 1 → 7";
-    document.querySelector(".metric:nth-child(3) small").textContent="Perbedaan hasil dua arah";
-    document.getElementById("resultRows").innerHTML=rows.map(x=>`<tr><td>Ruas ${x.i} ( ${x.i}→${x.i+1} )</td><td>${x.dh>=0?"+":""}${fmt(x.dh)}</td><td>${fmt(x.go)}</td><td>${fmt(x.back)}</td><td>${fmt(x.length,2)}</td><td>${x.correction>=0?"+":""}${fmt(x.correction)}</td><td>${fmt(x.corrected)}</td></tr>`).join("");
-    document.getElementById("methodNote").textContent=`Elevasi kontrol ΔH = ${fmt(known)} m. ΔH pergi = ${fmt(goTotal)} m; ΔH pulang setelah pembalikan orientasi = ${fmt(backForward)} m. Selisih kedua arah = ${fmt(goTotal-backForward)} m. Beda tinggi rata-rata per ruas dihitung dari (ΔH pergi − ΔH pulang mentah)/2. Koreksi penutup terhadap elevasi kontrol dibagikan proporsional terhadap jarak rata-rata kumulatif. Elevasi akhir hasil koreksi = ${fmt(points[points.length-1].corrected)} m.`;
-    document.getElementById("results").hidden=false;
-    drawChart(points);
-    document.getElementById("results").scrollIntoView({behavior:"smooth",block:"start"});
-  } catch(e) { errorBox.textContent=e.message; }
-}
-function drawChart(points) {
-  if(chart) chart.destroy();
-  chart=new Chart(document.getElementById("profileChart"),{type:"line",data:{labels:points.map(p=>p.label),datasets:[
-    {label:"Elevasi rata-rata sebelum koreksi",data:points.map(p=>p.raw),borderColor:"#a5b0aa",borderDash:[5,5],borderWidth:2,pointRadius:3,tension:.2},
-    {label:"Elevasi terkoreksi",data:points.map(p=>p.corrected),borderColor:"#176b50",backgroundColor:"#176b50",borderWidth:2.5,pointRadius:4,tension:.2}
-  ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:true}},scales:{y:{title:{display:true,text:"Elevasi (m)"}}}}});
-}
-document.getElementById("addGo").addEventListener("click",()=>addSetup(goRows));
-document.getElementById("addReturn").addEventListener("click",()=>addSetup(returnRows));
-document.getElementById("calculate").addEventListener("click",calculate);
-document.getElementById("stadiaK").addEventListener("input",updateDistances);
-document.getElementById("stadiaC").addEventListener("input",updateDistances);
-function updateDistances(){
- const k=Number(document.getElementById("stadiaK").value),c=Number(document.getElementById("stadiaC").value);
- [goRows,returnRows].forEach(target=>[...target.rows].forEach(row=>{
-  const a=val(row,".baBS"),b=val(row,".bbBS"),d=val(row,".baFS"),e=val(row,".bbFS");
-  row.querySelector(".distance-cell").textContent=[a,b,d,e].every(Number.isFinite)?fmt(dist(a,b,k,c)+dist(d,e,k,c),2)+" m":"—";
- }));
-}
-document.getElementById("reset").addEventListener("click",()=>{
- document.getElementById("startElevation").value="231.112";
- document.getElementById("knownEnd").value="232.538";
- document.getElementById("stadiaK").value="100";
- document.getElementById("stadiaC").value="0";
- goRows.innerHTML="";returnRows.innerHTML="";
- for(let i=0;i<7;i++){addSetup(goRows);addSetup(returnRows);}
- document.getElementById("results").hidden=true;errorBox.textContent="";
- if(chart){chart.destroy();chart=null;}
-});
-for(let i=0;i<7;i++){addSetup(goRows);addSetup(returnRows);}
+const goRows=document.getElementById("goRows"),returnRows=document.getElementById("returnRows"),errorBox=document.getElementById("error");let chart=null;
+function addSetup(t,v=null){const n=t.rows.length+1,r=document.createElement("tr");r.innerHTML='<td>Setup '+n+'</td><td><input type="number" step=".001" min="0" class="baBS"></td><td><input type="number" step=".001" min="0" class="btBS"></td><td><input type="number" step=".001" min="0" class="bbBS"></td><td><input type="number" step=".001" min="0" class="baFS"></td><td><input type="number" step=".001" min="0" class="btFS"></td><td><input type="number" step=".001" min="0" class="bbFS"></td><td class="distance-cell">—</td><td><button class="remove-row" type="button">×</button></td>';r.querySelector(".remove-row").addEventListener("click",()=>{r.remove();renumber(t);updateDistances();});r.querySelectorAll("input").forEach(x=>x.addEventListener("input",updateDistances));t.appendChild(r);if(v){[".baBS",".btBS",".bbBS",".baFS",".btFS",".bbFS"].forEach((q,i)=>r.querySelector(q).value=v[i]??"");updateDistances();}}
+function renumber(t){[...t.rows].forEach((r,i)=>r.cells[0].textContent="Setup "+(i+1));}function val(r,q){let x=r.querySelector(q).value.trim();return x===""?NaN:Number(x);}function fmt(n,d=3){return Number(n).toFixed(d);}function dist(a,b,k,c){return k*(a-b)+c;}
+function read(t,name,k,c){if(!t.rows.length)throw Error("Tambahkan setup "+name+".");return [...t.rows].map((r,i)=>{let a=val(r,".baBS"),b=val(r,".btBS"),d=val(r,".bbBS"),e=val(r,".baFS"),f=val(r,".btFS"),g=val(r,".bbFS"),v=[a,b,d,e,f,g];if(!v.every(Number.isFinite)||v.some(x=>x<0))throw Error("Lengkapi enam bacaan BA, BT, BB pada "+name+", setup "+(i+1)+".");if(!(a>=b&&b>=d&&e>=f&&f>=g))throw Error("Urutan bacaan harus BA ≥ BT ≥ BB pada "+name+", setup "+(i+1)+".");return{dh:b-f,length:dist(a,d,k,c)+dist(e,g,k,c)};});}
+function projectData(){let ids=["startElevation","knownEnd","stadiaK","stadiaC"],cols=[".baBS",".btBS",".bbBS",".baFS",".btFS",".bbFS"];return{format:"ElevasiWebProject",version:"0.4",savedAt:new Date().toISOString(),values:Object.fromEntries(ids.map(id=>[id,document.getElementById(id).value])),go:[...goRows.rows].map(r=>cols.map(q=>r.querySelector(q).value)),back:[...returnRows.rows].map(r=>cols.map(q=>r.querySelector(q).value))};}
+function saveProject(){let blob=new Blob([JSON.stringify(projectData(),null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="elevasi-project-"+new Date().toISOString().slice(0,10)+".json";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);document.getElementById("projectStatus").textContent="Project JSON berhasil diunduh. Simpan file ini di tempat aman.";}
+function loadProject(p){if(!p||p.format!=="ElevasiWebProject"||!p.values||!Array.isArray(p.go)||!Array.isArray(p.back))throw Error("File bukan Project Elevasi yang valid.");["startElevation","knownEnd","stadiaK","stadiaC"].forEach(id=>{if(p.values[id]!==undefined)document.getElementById(id).value=p.values[id];});goRows.innerHTML="";returnRows.innerHTML="";p.go.forEach(v=>addSetup(goRows,v));p.back.forEach(v=>addSetup(returnRows,v));updateDistances();document.getElementById("results").hidden=true;if(chart){chart.destroy();chart=null;}document.getElementById("projectStatus").textContent="Project berhasil dibuka: "+p.go.length+" setup pergi dan "+p.back.length+" setup pulang.";}
+function calculate(){errorBox.textContent="";try{let h1=Number(document.getElementById("startElevation").value),h7=Number(document.getElementById("knownEnd").value),k=Number(document.getElementById("stadiaK").value),c=Number(document.getElementById("stadiaC").value);if(![h1,h7,k,c].every(Number.isFinite)||k<=0)throw Error("Periksa elevasi kontrol dan konstanta stadia; K harus > 0.");let go=read(goRows,"pergi",k,c),back=read(returnRows,"pulang",k,c);if(go.length!==back.length)throw Error("Jumlah setup pergi dan pulang harus sama.");let rev=[...back].reverse(),gt=go.reduce((a,x)=>a+x.dh,0),bt=-back.reduce((a,x)=>a+x.dh,0),mean=go.map((x,i)=>(x.dh-rev[i].dh)/2),lens=go.map((x,i)=>(x.length+rev[i].length)/2),sumL=lens.reduce((a,b)=>a+b,0);if(lens.some(x=>x<=0)||sumL<=0)throw Error("Jarak ruas harus lebih besar dari nol.");let rawCum=0,sta=0,prev=h1,pts=[{label:"Titik 1",sta:0,h:h1,dh:0,len:0,slope:null}],rows=[];mean.forEach((dh,i)=>{rawCum+=dh;sta+=lens[i];let raw=h1+rawCum,cor=(h7-h1-mean.reduce((a,b)=>a+b,0))*(sta/sumL),corrected=raw+cor,slope=(corrected-prev)/lens[i]*100;prev=corrected;pts.push({label:"Titik "+(i+2),sta,h:corrected,dh,len:lens[i],slope});rows.push({dh,go:go[i].dh,back:-rev[i].dh,len:lens[i],cor,h:corrected});});
+document.getElementById("totalDh").textContent=fmt(gt)+" m";document.getElementById("computedEnd").textContent=fmt(bt)+" m";document.getElementById("closureError").textContent=fmt(gt-bt)+" m";document.getElementById("closureNote").textContent="Selisih total ΔH pergi dan pulang (arah disamakan).";document.querySelector(".metric:nth-child(1) span").textContent="ΔH total pergi";document.querySelector(".metric:nth-child(2) span").textContent="ΔH total pulang (dibalik)";document.querySelector(".metric:nth-child(2) small").textContent="Orientasi 1 → 7";document.querySelector(".metric:nth-child(3) small").textContent="Selisih kedua arah";
+document.getElementById("resultRows").innerHTML=rows.map((x,i)=>"<tr><td>Ruas "+(i+1)+" ("+(i+1)+"→"+(i+2)+")</td><td>"+fmt(x.dh)+"</td><td>"+fmt(x.go)+"</td><td>"+fmt(x.back)+"</td><td>"+fmt(x.len,2)+"</td><td>"+fmt(x.cor)+"</td><td>"+fmt(x.h)+"</td></tr>").join("");document.getElementById("longSectionRows").innerHTML=pts.map((p,i)=>"<tr><td>"+p.label+"</td><td>"+fmt(p.sta,2)+"</td><td>"+(i?fmt(p.len,2):"—")+"</td><td>"+fmt(p.h)+"</td><td>"+(i?fmt(p.dh):"—")+"</td><td>"+(i?fmt(p.slope,3)+"%":"—")+"</td></tr>").join("");document.getElementById("methodNote").textContent="ΔH pergi = "+fmt(gt)+" m; ΔH pulang terbalik = "+fmt(bt)+" m. Rata-rata tiap ruas dihitung dari kedua arah. Koreksi penutup dibagikan proporsional terhadap jarak kumulatif.";document.getElementById("results").hidden=false;drawChart(pts);document.getElementById("results").scrollIntoView({behavior:"smooth",block:"start"});}catch(e){errorBox.textContent=e.message;}}
+function drawChart(p){if(chart)chart.destroy();chart=new Chart(document.getElementById("profileChart"),{type:"line",data:{datasets:[{label:"Elevasi terkoreksi",data:p.map(x=>({x:x.sta,y:x.h,label:x.label})),borderColor:"#176b50",backgroundColor:"#176b50",borderWidth:2.5,pointRadius:5,tension:0}]},options:{responsive:true,maintainAspectRatio:false,parsing:false,plugins:{tooltip:{callbacks:{title:a=>p[a[0].dataIndex].label,label:a=>"STA "+fmt(a.parsed.x,2)+" m · Elevasi "+fmt(a.parsed.y)+" m"}}},scales:{x:{type:"linear",title:{display:true,text:"Jarak kumulatif / STA (m)"}},y:{title:{display:true,text:"Elevasi (m)"}}}}});}
+function updateDistances(){let k=Number(document.getElementById("stadiaK").value),c=Number(document.getElementById("stadiaC").value);[goRows,returnRows].forEach(t=>[...t.rows].forEach(r=>{let a=val(r,".baBS"),b=val(r,".bbBS"),d=val(r,".baFS"),e=val(r,".bbFS");r.querySelector(".distance-cell").textContent=[a,b,d,e].every(Number.isFinite)?fmt(dist(a,b,k,c)+dist(d,e,k,c),2)+" m":"—";}));}
+document.getElementById("addGo").addEventListener("click",()=>addSetup(goRows));document.getElementById("addReturn").addEventListener("click",()=>addSetup(returnRows));document.getElementById("calculate").addEventListener("click",calculate);["stadiaK","stadiaC"].forEach(id=>document.getElementById(id).addEventListener("input",updateDistances));document.getElementById("saveProject").addEventListener("click",saveProject);document.getElementById("loadProject").addEventListener("click",()=>document.getElementById("projectFile").click());document.getElementById("projectFile").addEventListener("change",async e=>{let f=e.target.files[0];if(!f)return;try{loadProject(JSON.parse(await f.text()));}catch(err){document.getElementById("projectStatus").textContent=err.message;}e.target.value="";});document.getElementById("printProfile").addEventListener("click",()=>window.print());
+document.getElementById("reset").addEventListener("click",()=>{document.getElementById("startElevation").value="231.112";document.getElementById("knownEnd").value="232.538";document.getElementById("stadiaK").value="100";document.getElementById("stadiaC").value="0";goRows.innerHTML="";returnRows.innerHTML="";for(let i=0;i<7;i++){addSetup(goRows);addSetup(returnRows);}document.getElementById("results").hidden=true;errorBox.textContent="";if(chart){chart.destroy();chart=null;}});for(let i=0;i<7;i++){addSetup(goRows);addSetup(returnRows);}
