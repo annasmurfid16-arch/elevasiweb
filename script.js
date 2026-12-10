@@ -1,7 +1,7 @@
 const goRows=document.getElementById("goRows"),returnRows=document.getElementById("returnRows"),errorBox=document.getElementById("error");
 let reportChart=null,propChart=null;
 const POINT_COUNT=8,SEGMENT_COUNT=7;
-const pointNames=["BM 2","Patok 1","Patok 2","Patok 3","Patok 4","Patok 5","Patok 6","BM 1"];
+const pointNames=["BM Awal","Patok 1","Patok 2","Patok 3","Patok 4","Patok 5","Patok 6","BM Akhir"];
 const selectors=[".baBS",".btBS",".bbBS",".baFS",".btFS",".bbFS"];
 function addSetup(t,v=null){
  const n=t.rows.length+1,r=document.createElement("tr");
@@ -16,7 +16,7 @@ function val(r,q){const x=r.querySelector(q).value.trim();return x===""?NaN:Numb
 function fmt(n,d=3){return Number(n).toFixed(d);}
 function dist(a,b,k,c){return k*(a-b)+c;}
 function read(t,name,k,c){
- if(t.rows.length!==SEGMENT_COUNT)throw Error("Pengukuran "+name+" harus tepat 7 ruas untuk menghubungkan 8 patok (BM 1 sampai BM 2). Saat ini ada "+t.rows.length+" ruas.");
+ if(t.rows.length!==SEGMENT_COUNT)throw Error("Pengukuran "+name+" harus tepat 7 ruas untuk menghubungkan 8 patok (BM Awal sampai BM Akhir). Saat ini ada "+t.rows.length+" ruas.");
  return [...t.rows].map((r,i)=>{
   const a=val(r,".baBS"),b=val(r,".btBS"),d=val(r,".bbBS"),e=val(r,".baFS"),f=val(r,".btFS"),g=val(r,".bbFS"),v=[a,b,d,e,f,g];
   if(!v.every(Number.isFinite)||v.some(x=>x<0))throw Error("Lengkapi enam bacaan BA, BT, BB pada pengukuran "+name+", ruas "+(i+1)+".");
@@ -50,7 +50,7 @@ function calculate(){
   const go=read(goRows,"pergi",k,c),back=read(returnRows,"pulang",k,c),rev=[...back].reverse(),mean=go.map((x,i)=>(x.dh-rev[i].dh)/2),goTotal=go.reduce((sum,x)=>sum+x.dh,0),meanTotal=mean.reduce((sum,x)=>sum+x,0),computedEnd=h1+meanTotal,misclosure=h2-computedEnd;
   const build=(lengths,equal)=>{
    const total=lengths.reduce((sum,x)=>sum+x,0);if(lengths.some(x=>!Number.isFinite(x)||x<=0)||total<=0)throw Error("Jarak setiap ruas harus lebih besar dari nol.");
-   let cumulative=0,previous=h1;const points=[{label:"BM 2",sta:0,h:h1,dh:0,len:0,slope:null}],segments=[];
+   let cumulative=0,previous=h1;const points=[{label:"BM Awal",sta:0,h:h1,dh:0,len:0,slope:null}],segments=[];
    mean.forEach((dh,i)=>{cumulative+=lengths[i];const correction=equal?misclosure/mean.length:misclosure*(cumulative/total),raw=h1+mean.slice(0,i+1).reduce((sum,x)=>sum+x,0),corrected=raw+correction,correctedDh=corrected-previous,slope=correctedDh/lengths[i]*100;points.push({label:pointNames[i+1],sta:cumulative,h:corrected,dh:correctedDh,len:lengths[i],slope});segments.push({from:pointNames[i],to:pointNames[i+1],dh,len:lengths[i],correction,h:corrected,correctedDh});previous=corrected;});
    return{points,segments,total};
   };
@@ -98,7 +98,6 @@ document.getElementById("calculate").addEventListener("click",calculate);
 document.getElementById("saveProject").addEventListener("click",saveProject);
 document.getElementById("loadProject").addEventListener("click",()=>document.getElementById("projectFile").click());
 document.getElementById("projectFile").addEventListener("change",async e=>{const f=e.target.files[0];if(!f)return;try{loadProject(JSON.parse(await f.text()));}catch(err){document.getElementById("projectStatus").textContent=err.message;}e.target.value="";});
-document.getElementById("printProfile").addEventListener("click",()=>window.print());
 document.getElementById("reset").addEventListener("click",()=>{
  document.getElementById("startElevation").value="231.112";document.getElementById("knownEnd").value="232.538";
  document.getElementById("stadiaK").value="100";document.getElementById("stadiaC").value="0";
