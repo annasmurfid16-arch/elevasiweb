@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=0.8">
+  <link rel="stylesheet" href="style.css?v=0.9">
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body>
@@ -28,21 +28,21 @@
         <span class="pill">INPUT DATA</span>
       </div>
       <div class="form-grid">
-        <label>Elevasi BM 2 / Patok awal (m)<input id="startElevation" type="number" step="0.001" value="231.112"></label>
-        <label>Elevasi BM 1 / Patok akhir (m)<input id="knownEnd" type="number" step="0.001" value="232.538"></label>
+        <label>Elevasi BM Awal (m)<input id="startElevation" type="number" step="0.001" value="231.112"></label>
+        <label>Elevasi BM Akhir (m)<input id="knownEnd" type="number" step="0.001" value="232.538"></label>
       </div>
-      <p class="helper-note">Elevasi kontrol praktikum: BM 2 = 231,112 m sebagai titik awal dan BM 1 = 232,538 m sebagai titik akhir. Terdapat 8 patok fisik dan 7 ruas. Masukkan 7 setup/ruas untuk setiap arah.</p>
+      <p class="helper-note">Elevasi kontrol praktikum: BM Awal = 231,112 m dan BM Akhir = 232,538 m. Terdapat 8 patok fisik dan 7 ruas. Masukkan 7 setup/ruas untuk setiap arah.</p>
       <div class="form-grid stadia-grid">
         <label>Konstanta stadia (K)<input id="stadiaK" type="number" step="0.001" value="100"></label>
         <label>Konstanta tambahan (C) dalam meter<input id="stadiaC" type="number" step="0.001" value="0"></label>
       </div>
       <p class="helper-note">Jarak optis = K × (BA − BB) + C. Nilai awal K = 100 dan C = 0; sesuaikan dengan spesifikasi alat.</p>
       <div class="direction-block">
-        <div class="direction-title"><h3>Pengukuran pergi · BM 2 → BM 1</h3><button class="button button-light" id="addGo" type="button">＋ Tambah setup pergi</button></div>
+        <div class="direction-title"><h3>Pengukuran pergi · BM Awal → BM Akhir</h3><button class="button button-light" id="addGo" type="button">＋ Tambah setup pergi</button></div>
         <div class="table-wrap"><table class="input-table"><thead><tr><th rowspan="2">Setup</th><th colspan="3">BS / Belakang (m)</th><th colspan="3">FS / Muka (m)</th><th rowspan="2">Jarak (m)</th><th rowspan="2"></th></tr><tr><th>BA</th><th>BT</th><th>BB</th><th>BA</th><th>BT</th><th>BB</th></tr></thead><tbody id="goRows"></tbody></table></div>
       </div>
       <div class="direction-block">
-        <div class="direction-title"><h3>Pengukuran pulang · BM 1 → BM 2</h3><button class="button button-light" id="addReturn" type="button">＋ Tambah setup pulang</button></div>
+        <div class="direction-title"><h3>Pengukuran pulang · BM Akhir → BM Awal</h3><button class="button button-light" id="addReturn" type="button">＋ Tambah setup pulang</button></div>
         <div class="table-wrap"><table class="input-table"><thead><tr><th rowspan="2">Setup</th><th colspan="3">BS / Belakang (m)</th><th colspan="3">FS / Muka (m)</th><th rowspan="2">Jarak (m)</th><th rowspan="2"></th></tr><tr><th>BA</th><th>BT</th><th>BB</th><th>BA</th><th>BT</th><th>BB</th></tr></thead><tbody id="returnRows"></tbody></table></div>
       </div>
       <div class="table-actions"><span class="hint">Isi BA, BT, BB untuk BS dan FS pada kedua arah. Tambahkan setup bila diperlukan.</span></div>
@@ -53,16 +53,16 @@
       <div class="section-heading result-heading"><div><span class="step">02</span><div><h2>Perbandingan metode perhitungan</h2><p>Data yang sama, dua pendekatan koreksi yang berbeda.</p></div></div><span class="pill pill-green">PERBANDINGAN</span></div>
       <nav class="method-tabs" aria-label="Pilih metode"><button class="method-tab active" id="tabReport" type="button">Metode laporan praktikum</button><button class="method-tab" id="tabProportional" type="button">Metode proporsional DATUM</button></nav>
       <section class="method-page active" id="reportPage"><div class="method-intro"><strong>Metode laporan praktikum</strong><p>Koreksi dibagi rata ke setiap ruas, sedangkan jarak ruas menggunakan jarak pengukuran pergi.</p></div>
-      <div class="metrics"><article class="metric"><span>ΔH total pergi</span><strong id="reportDh">—</strong><small>BM 2 → BM 1</small></article><article class="metric"><span>Elevasi akhir sebelum koreksi</span><strong id="reportEnd">—</strong><small>Hasil rata-rata pergi-pulang</small></article><article class="metric"><span>Kesalahan penutup</span><strong id="reportMisclosure">—</strong><small>Elevasi kontrol − elevasi hasil</small></article></div>
+      <div class="metrics"><article class="metric"><span>ΔH total pergi</span><strong id="reportDh">—</strong><small>BM Awal → BM Akhir</small></article><article class="metric"><span>Elevasi akhir sebelum koreksi</span><strong id="reportEnd">—</strong><small>Hasil rata-rata pergi-pulang</small></article><article class="metric"><span>Kesalahan penutup</span><strong id="reportMisclosure">—</strong><small>Elevasi kontrol − elevasi hasil</small></article></div>
       <div class="panel result-panel"><div class="section-heading compact"><div><h2>Rincian koreksi — metode laporan</h2><p>Koreksi sama besar untuk setiap ruas.</p></div></div><div class="table-wrap"><table class="result-table"><thead><tr><th>Ruas</th><th>ΔH rata-rata (m)</th><th>Jarak pergi (m)</th><th>Koreksi (m)</th><th>ΔH definitif (m)</th><th>Elevasi (m)</th></tr></thead><tbody id="reportRows"></tbody></table></div><div class="method-note" id="reportNote"></div></div>
       <div class="panel chart-panel"><div class="section-heading compact"><div><h2>Long Section — metode laporan</h2><p>Profil elevasi menggunakan STA dari jarak pengukuran pergi.</p></div></div><div class="chart-wrap long-section-wrap"><canvas id="reportChart"></canvas></div><div class="table-wrap"><table class="result-table"><thead><tr><th>Nama titik</th><th>Elevasi (m)</th><th>Jarak ruas (m)</th><th>STA (m)</th><th>ΔH definitif (m)</th><th>Kemiringan (%)</th></tr></thead><tbody id="reportProfileRows"></tbody></table></div></div></section>
       <section class="method-page" id="proportionalPage"><div class="method-intro"><strong>Metode proporsional DATUM</strong><p>Koreksi dibagikan berdasarkan jarak kumulatif, sedangkan jarak ruas menggunakan rata-rata pergi dan pulang.</p></div>
-      <div class="metrics"><article class="metric"><span>ΔH total pergi</span><strong id="propDh">—</strong><small>BM 2 → BM 1</small></article><article class="metric"><span>Elevasi akhir sebelum koreksi</span><strong id="propEnd">—</strong><small>Hasil rata-rata pergi-pulang</small></article><article class="metric"><span>Kesalahan penutup</span><strong id="propMisclosure">—</strong><small>Elevasi kontrol − elevasi hasil</small></article></div>
+      <div class="metrics"><article class="metric"><span>ΔH total pergi</span><strong id="propDh">—</strong><small>BM Awal → BM Akhir</small></article><article class="metric"><span>Elevasi akhir sebelum koreksi</span><strong id="propEnd">—</strong><small>Hasil rata-rata pergi-pulang</small></article><article class="metric"><span>Kesalahan penutup</span><strong id="propMisclosure">—</strong><small>Elevasi kontrol − elevasi hasil</small></article></div>
       <div class="panel result-panel"><div class="section-heading compact"><div><h2>Rincian koreksi — metode proporsional</h2><p>Koreksi mengikuti proporsi jarak kumulatif.</p></div></div><div class="table-wrap"><table class="result-table"><thead><tr><th>Ruas</th><th>ΔH rata-rata (m)</th><th>Jarak rata-rata (m)</th><th>Koreksi kumulatif (m)</th><th>ΔH definitif (m)</th><th>Elevasi (m)</th></tr></thead><tbody id="propRows"></tbody></table></div><div class="method-note" id="propNote"></div></div>
       <div class="panel chart-panel"><div class="section-heading compact"><div><h2>Long Section — metode proporsional</h2><p>Profil elevasi menggunakan STA dari jarak rata-rata pergi-pulang.</p></div></div><div class="chart-wrap long-section-wrap"><canvas id="propChart"></canvas></div><div class="table-wrap"><table class="result-table"><thead><tr><th>Nama titik</th><th>Elevasi (m)</th><th>Jarak ruas (m)</th><th>STA (m)</th><th>ΔH definitif (m)</th><th>Kemiringan (%)</th></tr></thead><tbody id="propProfileRows"></tbody></table></div></div></section>
       <p class="disclaimer">Kedua metode memakai data bacaan dan rata-rata beda tinggi yang sama. Perbedaan hasil berasal dari cara menentukan jarak ruas dan mendistribusikan koreksi. Periksa kembali metode yang diwajibkan dosen/asisten.</p></section>
-    <footer>DATUM<span>.</span> <small>Precision starts with a reference. · Versi 0.8</small></footer>
+    <footer>DATUM<span>.</span> <small>Precision starts with a reference. · Versi 0.9</small></footer>
   </main>
-  <script src="script.js?v=0.8"></script>
+  <script src="script.js?v=0.9"></script>
 </body>
 </html>
