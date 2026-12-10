@@ -16,32 +16,38 @@
     <a class="brand" href="#"><span class="brand-mark">E</span><span>elevasi<span class="brand-dot">.</span></span></a>
     <span class="top-note">GEODESY TOOLKIT <i></i> WATERPASS</span>
   </header>
-
   <main class="container">
     <section class="intro">
       <div class="eyebrow"><span></span> SURVEI TERRESTRIS</div>
       <h1>Hitung elevasi.<br><em>Pahami koreksinya.</em></h1>
-      <p>Kalkulator sipat datar untuk menghitung beda tinggi, kesalahan penutup, koreksi, dan profil elevasi dalam satu tempat.</p>
+      <p>Kalkulator sipat datar dengan pembacaan tiga benang, jarak optis, koreksi penutup, dan profil elevasi.</p>
     </section>
-
     <section class="panel setup-panel">
       <div class="section-heading">
-        <div><span class="step">01</span><div><h2>Data pengukuran</h2><p>Masukkan elevasi awal dan bacaan tiap ruas.</p></div></div>
+        <div><span class="step">01</span><div><h2>Data pengukuran</h2><p>Masukkan elevasi, bacaan rambu, dan konstanta stadia.</p></div></div>
         <span class="pill">INPUT DATA</span>
       </div>
       <div class="form-grid">
         <label>Elevasi awal (m)<input id="startElevation" type="number" step="0.001" value="100" placeholder="Contoh: 100.000"></label>
         <label>Elevasi akhir diketahui (m)<input id="knownEnd" type="number" step="0.001" placeholder="Opsional untuk koreksi"></label>
       </div>
+      <div class="form-grid stadia-grid">
+        <label>Konstanta stadia (K)<input id="stadiaK" type="number" step="0.001" value="100"></label>
+        <label>Konstanta tambahan (C) dalam meter<input id="stadiaC" type="number" step="0.001" value="0"></label>
+      </div>
+      <p class="helper-note">Jarak optis = K × (BA − BB) + C. Nilai awal K = 100 dan C = 0 adalah asumsi umum; sesuaikan dengan spesifikasi alat.</p>
       <div class="table-wrap">
         <table class="input-table">
-          <thead><tr><th>Ruas</th><th>BS (m)</th><th>FS (m)</th><th>Jarak (m)</th><th></th></tr></thead>
+          <thead>
+            <tr><th rowspan="2">Ruas</th><th colspan="3">BS / Belakang (m)</th><th colspan="3">FS / Muka (m)</th><th rowspan="2">Jarak total (m)</th><th rowspan="2"></th></tr>
+            <tr><th>BA</th><th>BT</th><th>BB</th><th>BA</th><th>BT</th><th>BB</th></tr>
+          </thead>
           <tbody id="inputRows"></tbody>
         </table>
       </div>
       <div class="table-actions">
         <button class="button button-light" id="addRow" type="button">＋ Tambah ruas</button>
-        <span class="hint">Jarak opsional; dipakai untuk pembagian koreksi.</span>
+        <span class="hint">Jarak dihitung otomatis dari pembacaan BA dan BB BS/FS.</span>
       </div>
       <div class="action-row">
         <button class="button button-primary" id="calculate" type="button">Hitung elevasi <span>↗</span></button>
@@ -49,22 +55,21 @@
       </div>
       <p class="error" id="error" role="alert"></p>
     </section>
-
     <section id="results" class="results" hidden>
       <div class="section-heading result-heading">
-        <div><span class="step">02</span><div><h2>Hasil perhitungan</h2><p>Telusuri beda tinggi dan koreksi di setiap ruas.</p></div></div>
+        <div><span class="step">02</span><div><h2>Hasil perhitungan</h2><p>Telusuri beda tinggi, jarak optis, dan koreksi di setiap ruas.</p></div></div>
         <span class="pill pill-green">HASIL</span>
       </div>
       <div class="metrics">
-        <article class="metric"><span>Beda tinggi total</span><strong id="totalDh">—</strong><small>Σ (BS − FS)</small></article>
+        <article class="metric"><span>Beda tinggi total</span><strong id="totalDh">—</strong><small>Σ (BT BS − BT FS)</small></article>
         <article class="metric"><span>Elevasi akhir hitung</span><strong id="computedEnd">—</strong><small>Sebelum koreksi</small></article>
         <article class="metric"><span>Kesalahan penutup</span><strong id="closureError">—</strong><small id="closureNote">Belum ada elevasi akhir diketahui</small></article>
       </div>
       <div class="panel result-panel">
-        <div class="section-heading compact"><div><h2>Rincian tiap ruas</h2><p>Koreksi kumulatif diterapkan pada elevasi titik akhir tiap ruas.</p></div></div>
+        <div class="section-heading compact"><div><h2>Rincian tiap ruas</h2><p>Jarak optis belakang dan muka dijumlahkan untuk jarak ruas.</p></div></div>
         <div class="table-wrap">
           <table class="result-table">
-            <thead><tr><th>Ruas</th><th>ΔH (m)</th><th>Elevasi awal (m)</th><th>Koreksi (m)</th><th>Elevasi terkoreksi (m)</th></tr></thead>
+            <thead><tr><th>Ruas</th><th>ΔH (m)</th><th>Jarak BS (m)</th><th>Jarak FS (m)</th><th>Jarak ruas (m)</th><th>Koreksi (m)</th><th>Elevasi terkoreksi (m)</th></tr></thead>
             <tbody id="resultRows"></tbody>
           </table>
         </div>
@@ -74,9 +79,9 @@
         <div class="section-heading compact"><div><h2>Profil elevasi</h2><p>Perbandingan elevasi sebelum dan sesudah koreksi.</p></div><span class="chart-key"><i></i> Awal <i></i> Terkoreksi</span></div>
         <div class="chart-wrap"><canvas id="profileChart" aria-label="Grafik profil elevasi"></canvas></div>
       </div>
-      <p class="disclaimer">Catatan: alat bantu pembelajaran. Pastikan urutan BS/FS, jarak, datum, dan prosedur penutupan sesuai metode pengukuran di lapangan sebelum memakai hasil untuk pekerjaan survei.</p>
+      <p class="disclaimer">Catatan: alat bantu pembelajaran. Pastikan konstanta stadia, urutan BS/FS, datum, dan prosedur penutupan sesuai alat serta metode pengukuran lapangan. Jarak optis stadia mengasumsikan garis bidik horizontal; untuk garis bidik miring diperlukan reduksi sesuai metode yang digunakan.</p>
     </section>
-    <footer>elevasi<span>.</span> <small>Alat bantu belajar geodesi · Versi 0.1</small></footer>
+    <footer>elevasi<span>.</span> <small>Alat bantu belajar geodesi · Versi 0.2</small></footer>
   </main>
   <script src="script.js"></script>
 </body>
