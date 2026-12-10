@@ -59,7 +59,7 @@
     </section>
     <section id="results" class="results" hidden>
       <div class="section-heading result-heading">
-        <div><span class="step">02</span><div><h2>Hasil perhitungan</h2><p>Telusuri beda tinggi, jarak optis, dan koreksi di setiap ruas.</p></div></div>
+        <div><span class="step">02</span><div><h2>Hasil perhitungan</h2><p>Bandingkan hasil pergi dan pulang, lalu hitung elevasi rata-rata terkoreksi.</p></div></div>
         <span class="pill pill-green">HASIL</span>
       </div>
       <div class="metrics">
@@ -71,14 +71,14 @@
         <div class="section-heading compact"><div><h2>Rincian tiap ruas</h2><p>Jarak optis belakang dan muka dijumlahkan untuk jarak ruas.</p></div></div>
         <div class="table-wrap">
           <table class="result-table">
-            <thead><tr><th>Ruas</th><th>ΔH (m)</th><th>Jarak BS (m)</th><th>Jarak FS (m)</th><th>Jarak ruas (m)</th><th>Koreksi (m)</th><th>Elevasi terkoreksi (m)</th></tr></thead>
+            <thead><tr><th>Ruas</th><th>ΔH (m)</th><th>ΔH pergi (m)</th><th>ΔH pulang (m)</th><th>Jarak ruas (m)</th><th>Koreksi (m)</th><th>Elevasi terkoreksi (m)</th></tr></thead>
             <tbody id="resultRows"></tbody>
           </table>
         </div>
         <div class="method-note" id="methodNote"></div>
       </div>
       <div class="panel chart-panel">
-        <div class="section-heading compact"><div><h2>Profil elevasi</h2><p>Perbandingan elevasi sebelum dan sesudah koreksi.</p></div><span class="chart-key"><i></i> Awal <i></i> Terkoreksi</span></div>
+        <div class="section-heading compact"><div><h2>Profil elevasi</h2><p>Profil dari beda tinggi rata-rata kedua arah.</p></div><span class="chart-key"><i></i> Awal <i></i> Terkoreksi</span></div>
         <div class="chart-wrap"><canvas id="profileChart" aria-label="Grafik profil elevasi"></canvas></div>
       </div>
       <p class="disclaimer">Catatan: alat bantu pembelajaran. Pastikan konstanta stadia, urutan BS/FS, datum, dan prosedur penutupan sesuai alat serta metode pengukuran lapangan. Jarak optis stadia mengasumsikan garis bidik horizontal; untuk garis bidik miring diperlukan reduksi sesuai metode yang digunakan.</p>
