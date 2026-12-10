@@ -1,7 +1,7 @@
 const goRows=document.getElementById("goRows"),returnRows=document.getElementById("returnRows"),errorBox=document.getElementById("error");
 let reportChart=null,propChart=null;
 const POINT_COUNT=8,SEGMENT_COUNT=7;
-const pointNames=["BM 1","Patok 2","Patok 3","Patok 4","Patok 5","Patok 6","Patok 7","BM 2"];
+const pointNames=["BM 2","Patok 1","Patok 2","Patok 3","Patok 4","Patok 5","Patok 6","BM 1"];
 const selectors=[".baBS",".btBS",".bbBS",".baFS",".btFS",".bbFS"];
 function addSetup(t,v=null){
  const n=t.rows.length+1,r=document.createElement("tr");
