@@ -106,3 +106,46 @@ document.getElementById("reset").addEventListener("click",()=>{
  document.getElementById("results").hidden=true;errorBox.textContent="";if(reportChart){reportChart.destroy();reportChart=null;}if(propChart){propChart.destroy();propChart=null;}
 });
 for(let i=0;i<SEGMENT_COUNT;i++){addSetup(goRows);addSetup(returnRows);}
+
+
+// DATUM v0.9.2 — Uji Kolimasi Waterpass (metode laporan praktikum)
+function calculateCollimation(){
+ const error=document.getElementById("collimationError"),results=document.getElementById("collimationResults");
+ error.textContent="";results.hidden=true;
+ try{
+  const readPosition=(n)=>{
+   const ids=["baB","btB","bbB","baM","btM","bbM"];
+   const v=ids.map(id=>Number(document.getElementById("c"+n+id).value));
+   if(!v.every(Number.isFinite)||ids.some(id=>document.getElementById("c"+n+id).value.trim()===""))throw Error("Lengkapi enam bacaan BA, BT, dan BB pada posisi alat "+n+".");
+   const [baB,btB,bbB,baM,btM,bbM]=v;
+   if(!(baB>=btB&&btB>=bbB&&baM>=btM&&btM>=bbM))throw Error("Urutan bacaan harus BA ≥ BT ≥ BB pada posisi alat "+n+".");
+   const db=100*(baB-bbB),dm=100*(baM-bbM),dh=btB-btM;
+   return{db,dm,dh,baB,btB,bbB,baM,btM,bbM};
+  };
+  const p1=readPosition(1),p2=readPosition(2),tol=Number(document.getElementById("collimationTolerance").value);
+  if(!Number.isFinite(tol)||tol<=0)throw Error("Batas toleransi harus berupa angka lebih besar dari nol.");
+  const denominator=(p2.db-p2.dm)-(p1.db-p1.dm);
+  if(Math.abs(denominator)<1e-12)throw Error("Penyebut rumus bernilai nol atau terlalu kecil. Periksa jarak rambu pada kedua posisi.");
+  const numerator=p2.dh-p1.dh,C=numerator/denominator,pass=Math.abs(C)<tol;
+  document.getElementById("collimationValue").textContent=C.toFixed(8);
+  document.getElementById("collimationUnit").textContent="m/m · "+(C*1000).toFixed(5)+" mm/m";
+  const status=document.getElementById("collimationStatus");status.textContent=pass?"MEMENUHI TOLERANSI":"TIDAK MEMENUHI TOLERANSI";status.className="collimation-status "+(pass?"pass":"fail");
+  document.getElementById("collimationBreakdown").innerHTML=
+   "<tr><td>Jarak rambu belakang (Db)</td><td>"+p1.db.toFixed(3)+" m</td><td>"+p2.db.toFixed(3)+" m</td></tr>"+
+   "<tr><td>Jarak rambu muka (Dm)</td><td>"+p1.dm.toFixed(3)+" m</td><td>"+p2.dm.toFixed(3)+" m</td></tr>"+
+   "<tr><td>Beda tinggi (Δh)</td><td>"+p1.dh.toFixed(3)+" m</td><td>"+p2.dh.toFixed(3)+" m</td></tr>";
+  document.getElementById("collimationFormula").innerHTML=
+   "<strong>Substitusi rumus</strong><br>C = (Δh₂ − Δh₁) / [(Db₂ − Dm₂) − (Db₁ − Dm₁)]"+
+   "<br>C = ("+p2.dh.toFixed(3)+" − "+p1.dh.toFixed(3)+") / [("+p2.db.toFixed(3)+" − "+p2.dm.toFixed(3)+") − ("+p1.db.toFixed(3)+" − "+p1.dm.toFixed(3)+")]"+
+   "<br>C = "+numerator.toFixed(6)+" / "+denominator.toFixed(6)+" = "+C.toFixed(8)+" m/m";
+  document.getElementById("collimationConclusion").textContent="Batas toleransi yang digunakan adalah −"+tol.toFixed(4)+" < C < +"+tol.toFixed(4)+" m/m. Nilai absolut C = "+Math.abs(C).toFixed(8)+" m/m "+(pass?"lebih kecil dari batas toleransi, sehingga alat memenuhi kriteria laporan praktikum.":"tidak lebih kecil dari batas toleransi, sehingga alat tidak memenuhi kriteria laporan praktikum.");
+  results.hidden=false;
+ }catch(e){error.textContent=e.message;}
+}
+document.getElementById("calculateCollimation").addEventListener("click",calculateCollimation);
+document.getElementById("resetCollimation").addEventListener("click",()=>{
+ ["c1baB","c1btB","c1bbB","c1baM","c1btM","c1bbM","c2baB","c2btB","c2bbB","c2baM","c2btM","c2bbM"].forEach(id=>document.getElementById(id).value="");
+ document.getElementById("collimationTolerance").value="0.002";
+ document.getElementById("collimationResults").hidden=true;
+ document.getElementById("collimationError").textContent="";
+});
