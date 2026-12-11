@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=0.11.0">
+  <link rel="stylesheet" href="style.css?v=0.12.0">
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body>
@@ -24,14 +24,15 @@
     </section>
     <section class="panel setup-panel" id="pengukuran">
       <div class="section-heading">
-        <div><span class="step">01</span><div><h2>Data pengukuran</h2><p>Masukkan elevasi, bacaan rambu, dan konstanta stadia.</p></div></div>
+        <div><span class="step">02</span><div><h2>Data pengukuran Waterpass</h2><p>Masukkan elevasi, bacaan rambu, dan konstanta stadia.</p></div></div>
         <span class="pill">INPUT DATA</span>
       </div>
       <div class="form-grid">
+        <label>Mode pengukuran<select id="levelMode"><option value="roundtrip">Pergi–Pulang</option><option value="go-known">Pergi saja · BM akhir diketahui</option><option value="go-free">Pergi saja · BM akhir tidak diketahui</option></select></label>
         <label>Elevasi BM Awal (m)<input id="startElevation" type="number" step="0.001" value="231.112"></label>
-        <label>Elevasi BM Akhir (m)<input id="knownEnd" type="number" step="0.001" value="232.538"></label>
+        <label>Elevasi BM Akhir / kontrol (m)<input id="knownEnd" type="number" step="0.001" value="232.538"></label>
       </div>
-      <p class="helper-note">Elevasi kontrol praktikum: BM Awal = 231,112 m dan BM Akhir = 232,538 m. Terdapat 8 patok fisik dan 7 ruas. Masukkan 7 setup/ruas untuk setiap arah.</p>
+      <p class="helper-note">Pilih metode sesuai data lapangan. Pergi saja tetap dapat menghasilkan elevasi; koreksi penutup hanya tersedia jika elevasi BM akhir diketahui.</p>
       <div class="form-grid stadia-grid">
         <label>Konstanta stadia (K)<input id="stadiaK" type="number" step="0.001" value="100"></label>
         <label>Konstanta tambahan (C) dalam meter<input id="stadiaC" type="number" step="0.001" value="0"></label>
@@ -41,11 +42,11 @@
         <div class="direction-title"><h3>Pengukuran pergi · BM Awal → BM Akhir</h3><button class="button button-light" id="addGo" type="button">＋ Tambah setup pergi</button></div>
         <div class="table-wrap"><table class="input-table"><thead><tr><th rowspan="2">Setup</th><th colspan="3">BS / Belakang (m)</th><th colspan="3">FS / Muka (m)</th><th rowspan="2">Jarak (m)</th><th rowspan="2"></th></tr><tr><th>BA</th><th>BT</th><th>BB</th><th>BA</th><th>BT</th><th>BB</th></tr></thead><tbody id="goRows"></tbody></table></div>
       </div>
-      <div class="direction-block">
+      <div class="direction-block" id="returnBlock">
         <div class="direction-title"><h3>Pengukuran pulang · BM Akhir → BM Awal</h3><button class="button button-light" id="addReturn" type="button">＋ Tambah setup pulang</button></div>
         <div class="table-wrap"><table class="input-table"><thead><tr><th rowspan="2">Setup</th><th colspan="3">BS / Belakang (m)</th><th colspan="3">FS / Muka (m)</th><th rowspan="2">Jarak (m)</th><th rowspan="2"></th></tr><tr><th>BA</th><th>BT</th><th>BB</th><th>BA</th><th>BT</th><th>BB</th></tr></thead><tbody id="returnRows"></tbody></table></div>
       </div>
-      <div class="table-actions"><span class="hint">Isi BA, BT, BB untuk BS dan FS pada kedua arah. Tambahkan setup bila diperlukan.</span></div>
+      <div class="table-actions"><span class="hint">Isi BA, BT, BB untuk BS dan FS. Pada mode pergi saja, bagian pengukuran pulang tidak digunakan.</span></div>
       <div class="action-row"><button class="button button-primary" id="calculate" type="button">Hitung elevasi <span>↗</span></button><button class="button button-quiet" id="reset" type="button">Reset</button></div><div class="project-actions"><button class="button button-light" id="saveProject" type="button">↓ Simpan Project</button><button class="button button-light" id="loadProject" type="button">↑ Buka Project</button><input id="projectFile" type="file" accept=".json,application/json" hidden><span id="projectStatus" role="status">Simpan project sebagai file JSON agar bisa dibuka kembali.</span></div>
       <p class="error" id="error" role="alert"></p>
     </section>
@@ -64,7 +65,7 @@
 
     <section class="panel collimation-panel" id="ujiKolimasi">
       <div class="section-heading">
-        <div><span class="step">03</span><div><h2>Uji Kolimasi Waterpass</h2><p>Hitung kesalahan garis bidik menggunakan dua posisi alat sesuai metode laporan praktikum.</p></div></div>
+        <div><span class="step">01</span><div><h2>Uji Kolimasi Waterpass</h2><p>Hitung kesalahan garis bidik menggunakan dua posisi alat sesuai metode laporan praktikum.</p></div></div>
         <span class="pill pill-green">UJI INSTRUMEN</span>
       </div>
       <div class="collimation-intro">
@@ -155,8 +156,9 @@
 
     <section class="panel polygon-panel" id="polygon">
       <div class="section-heading"><div><span class="step">05</span><div><h2>Perhitungan Poligon Theodolite</h2><p>Olah bacaan lapangan B/LB hingga koordinat akhir.</p></div></div><span class="pill pill-green">POLIGON</span></div>
-      <div class="method-intro"><strong>Alur pengolahan data lapangan</strong><p>Masukkan bacaan HA backsight dan foresight pada posisi B dan LB, serta bacaan rambu foresight BA–BT–BB. DATUM menghitung sudut B dan LB, merata-ratakannya, menghitung jarak optis, lalu melanjutkan ke koreksi sudut, azimut, komponen koordinat, dan koreksi koordinat.</p></div>
+      <div class="method-intro"><strong>Alur pengolahan data lapangan</strong><p>Pilih posisi teropong B, LB, atau keduanya. Masukkan HA backsight/foresight dan bacaan rambu foresight BA–BT–BB sesuai mode; jika B + LB dipilih, DATUM merata-ratakan hasil kedua muka.</p></div>
       <div class="polygon-config">
+        <label>Posisi teropong<select id="polyFaceMode"><option value="both">B + LB (rata-rata)</option><option value="B">B saja</option><option value="LB">LB saja</option></select></label>
         <label>Jenis poligon<select id="polyType"><option value="closed">Poligon tertutup</option><option value="open">Poligon terbuka (tidak terikat)</option><option value="connected">Poligon terikat (awal–akhir diketahui)</option></select></label>
         <label>Jenis sudut<select id="polyAngleType"><option value="interior">Sudut dalam</option><option value="exterior">Sudut luar</option></select></label>
         <label>Metode penyesuaian<select id="polyMethod"><option value="laprak">Metode Laprak</option><option value="bowditch">Bowditch (Compass Rule)</option><option value="transit">Transit Rule</option></select></label>
@@ -174,12 +176,12 @@
         <label>Koordinat Y akhir diketahui (m)<input id="polyEndY" type="number" step="0.001" value="1500"></label>
         <p class="helper-note">Koreksi koordinat dihitung terhadap koordinat kontrol akhir. Azimut akhir belum menjadi syarat ikat dalam versi ini.</p>
       </div>
-      <div class="polygon-input-head"><div><h3>Data pengamatan B dan LB</h3><p>HA dalam derajat desimal. Bacaan rambu dalam meter. Reset HA dilakukan sekali pada backsight posisi B sesuai prosedur lapangan.</p></div><button class="button button-light" id="polyBuildRows" type="button">Perbarui jumlah sisi</button></div>
+      <div class="polygon-input-head"><div><h3>Data pengamatan B dan LB</h3><p>HA dalam derajat desimal. Bacaan rambu dalam meter. Reset HA dilakukan pada backsight sesuai prosedur lapangan.</p></div><button class="button button-light" id="polyBuildRows" type="button">Perbarui jumlah sisi</button></div>
       <div class="table-wrap"><table class="result-table polygon-input-table polygon-raw-table"><thead>
         <tr><th rowspan="2">Stasiun</th><th colspan="2">HA Teropong Biasa (B) °</th><th colspan="2">HA Teropong Luar Biasa (LB) °</th><th colspan="3">Foresight B (m)</th><th colspan="3">Foresight LB (m)</th></tr>
         <tr><th>BS</th><th>FS</th><th>FS</th><th>BS</th><th>BA</th><th>BT</th><th>BB</th><th>BA</th><th>BT</th><th>BB</th></tr>
       </thead><tbody id="polyInputRows"></tbody></table></div>
-      <p class="helper-note">Sudut B = HA FS(B) − HA BS(B). Sudut LB = HA BS(LB) − HA FS(LB), dinormalisasi ke 0–360°. Sudut akhir = rata-rata sudut B dan LB. Jarak sisi = rata-rata jarak optis foresight B dan LB, dengan D = K × (BA − BB) + C. Nilai BT dipakai untuk pemeriksaan urutan BA ≥ BT ≥ BB.</p>
+      <p class="helper-note">Sudut B/LB dihitung dari selisih HA foresight dan backsight sesuai muka terpilih. Pada mode B + LB, sudut dan jarak dirata-ratakan. Jarak optis D = K × (BA − BB) + C. Nilai BT dipakai untuk pemeriksaan BA ≥ BT ≥ BB.</p>
       <div class="action-row"><button class="button button-primary" id="polyCalculate" type="button">Hitung poligon <span>↗</span></button><button class="button button-quiet" id="polyReset" type="button">Reset</button></div>
       <p class="error" id="polyError" role="alert"></p>
       <div id="polyResults" hidden>
@@ -193,8 +195,8 @@
         <p class="disclaimer" id="polyConclusion"></p>
       </div>
     </section>
-    <footer>DATUM<span>.</span> <small>Precision starts with a reference. · Versi 0.11.0</small></footer>
+    <footer>DATUM<span>.</span> <small>Precision starts with a reference. · Versi 0.12.0</small></footer>
   </main>
-  <script src="script.js?v=0.11.0"></script>
+  <script src="script.js?v=0.12.0"></script>
 </body>
 </html>
