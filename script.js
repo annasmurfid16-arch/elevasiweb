@@ -283,12 +283,14 @@ function buildPolyRows(){
    if((face==="B"&&key.includes("lb"))||(face==="LB"&&key.includes("b")&&!key.includes("lb")))r.querySelectorAll("input").forEach(el=>el.disabled=true);
    polyAngleInputRows.appendChild(r);
   });
-  [["b","Foresight · B"],["lb","Foresight · LB"]].forEach(([faceKey,label])=>{
-   const r=document.createElement("tr");r.dataset.key=station+"-"+faceKey;
-   r.innerHTML="<td>"+station+"</td><td>"+label+"</td><td>"+polyDms("poly-z"+faceKey)+"</td><td>"+polyInput(r,"poly-ba"+faceKey,"BA")+"</td><td>"+polyInput(r,"poly-bt"+faceKey,"BT")+"</td><td>"+polyInput(r,"poly-bb"+faceKey,"BB")+"</td>";
+  const verticalObs=[["bsb","BS · B"],["fsb","FS · B"],["fslb","FS · LB"],["bslb","BS · LB"]];
+  verticalObs.forEach(([key,label])=>{
+   const r=document.createElement("tr");r.dataset.key=station+"-"+key;
+   const prefix="poly-z"+key;
+   r.innerHTML="<td>"+station+"</td><td>"+label+"</td><td>"+polyDms(prefix)+"</td><td>"+polyInput(r,"poly-ba"+key,"BA")+"</td><td>"+polyInput(r,"poly-bt"+key,"BT")+"</td><td>"+polyInput(r,"poly-bb"+key,"BB")+"</td>";
    const saved=oldVertical.get(r.dataset.key),inputs=r.querySelectorAll("input");
    if(saved)inputs.forEach((el,k)=>el.value=saved[k]||"");
-   if(face==="B"&&faceKey==="lb"||face==="LB"&&faceKey==="b")inputs.forEach(el=>el.disabled=true);
+   if((face==="B"&&key.includes("lb"))||(face==="LB"&&key.includes("b")&&!key.includes("lb")))inputs.forEach(el=>el.disabled=true);
    polyVerticalInputRows.appendChild(r);
   });
  }
@@ -307,7 +309,7 @@ function polyRead(){
  const sx=Number(document.getElementById("polyStartX").value),sy=Number(document.getElementById("polyStartY").value),az=Number(document.getElementById("polyStartAz").value);
  if(!Number.isFinite(K)||K<=0||!Number.isFinite(C))throw Error("Periksa konstanta stadia K dan C.");
  if(![sx,sy,az].every(Number.isFinite)||az<0||az>360)throw Error("Periksa koordinat awal dan azimut awal (0–360°).");
- const anglesB=[],anglesLB=[],angles=[],dB=[],dLB=[],zB=[],zLB=[],distances=[];
+ const anglesB=[],anglesLB=[],angles=[],dB=[],dLB=[],zB=[],zLB=[],distances=[],rawObservations=[];
  const findAngle=(station,key)=>angleRows.find(r=>r.dataset.key===station+"-"+key);
  const findVertical=(station,key)=>verticalRows.find(r=>r.dataset.key===station+"-"+key);
  for(let i=0;i<n;i++){
@@ -325,22 +327,27 @@ function polyRead(){
    }
    if(face==="B")angles.push(ab);else if(face==="LB")angles.push(alb);else{const diff=((alb-ab+540)%360)-180;angles.push(normAz(ab+diff/2));}
   }
-  const readFace=(key)=>{
-   const r=findVertical(station,key),z=polyReadDms(r,"poly-z"+key,"sudut zenit "+key.toUpperCase());
+  const readObservation=(key,label)=>{
+   const r=findVertical(station,key),z=polyReadDms(r,"poly-z"+key,"zenit "+label);
    const get=cls=>{const el=r.querySelector("."+cls);return el&&!el.disabled&&el.value.trim()!==""?Number(el.value):NaN;};
    const ba=get("poly-ba"+key),bt=get("poly-bt"+key),bb=get("poly-bb"+key);
-   if(![z,ba,bt,bb].every(Number.isFinite))throw Error("Lengkapi zenit, BA, BT, dan BB foresight "+key.toUpperCase()+" pada stasiun "+station+".");
-   if(!(ba>=bt&&bt>=bb))throw Error("Urutan bacaan "+key.toUpperCase()+" harus BA ≥ BT ≥ BB pada stasiun "+station+".");
-   const slope=K*(ba-bb)+C;if(slope<=0)throw Error("Jarak optis "+key.toUpperCase()+" harus lebih besar dari nol.");
-   const zenith=normAz(z),zenithReduced=key==="lb"?360-zenith:zenith;
-   return{z:zenith,d:slope*Math.sin(zenithReduced*Math.PI/180)};
+   if(![z,ba,bt,bb].every(Number.isFinite))throw Error("Lengkapi zenit, BA, BT, dan BB "+label+" pada stasiun "+station+".");
+   if(!(ba>=bt&&bt>=bb))throw Error("Urutan bacaan "+label+" harus BA ≥ BT ≥ BB pada stasiun "+station+".");
+   const slope=K*(ba-bb)+C;if(slope<=0)throw Error("Jarak optis "+label+" harus lebih besar dari nol.");
+   return{zenith:normAz(z),ba,bt,bb,slope};
   };
-  const vb=face==="LB"?null:readFace("b"),vlb=face==="B"?null:readFace("lb");
+  const obs={};
+  if(face!=="LB"){obs.bsb=readObservation("bsb","BS B");obs.fsb=readObservation("fsb","FS B");}
+  if(face!=="B"){obs.fslb=readObservation("fslb","FS LB");obs.bslb=readObservation("bslb","BS LB");}
+  rawObservations.push({station,...obs});
+  const horizontalDistance=o=>{const zen=o.zenith;return o.slope*Math.sin(zen*Math.PI/180);};
+  const vb=face==="LB"?null:{...obs.fsb,d:horizontalDistance(obs.fsb)};
+  const vlb=face==="B"?null:{...obs.fslb,d:horizontalDistance(obs.fslb)};
   const db=vb?vb.d:NaN,dlb=vlb?vlb.d:NaN;
-  dB.push(db);dLB.push(dlb);zB.push(vb?vb.z:NaN);zLB.push(vlb?vlb.z:NaN);
+  dB.push(db);dLB.push(dlb);zB.push(vb?vb.zenith:NaN);zLB.push(vlb?vlb.zenith:NaN);
   distances.push(face==="B"?db:face==="LB"?dlb:(db+dlb)/2);
  }
- return{type,n,angleCount,face,anglesB,anglesLB,angles,dB,dLB,zB,zLB,distances,sx,sy,az};
+ return{type,n,angleCount,face,anglesB,anglesLB,angles,dB,dLB,zB,zLB,distances,rawObservations,sx,sy,az};
 }
 function calculatePolygon(){
  const error=document.getElementById("polyError"),results=document.getElementById("polyResults");error.textContent="";results.hidden=true;
