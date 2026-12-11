@@ -208,3 +208,93 @@ document.getElementById("resetVerticalIndex").addEventListener("click",()=>{
  ["idxBdeg","idxBmin","idxBsec","idxLBdeg","idxLBmin","idxLBsec"].forEach(id=>document.getElementById(id).value="");
  document.getElementById("idxTolerance").value="10";document.getElementById("verticalIndexResult").hidden=true;document.getElementById("verticalIndexError").textContent="";
 });
+
+
+// DATUM v0.10.0 — Traverse computation
+const polyType=document.getElementById("polyType"),polyAngleType=document.getElementById("polyAngleType"),polyMethod=document.getElementById("polyMethod"),polySides=document.getElementById("polySides"),polyInputRows=document.getElementById("polyInputRows");
+const normAz=a=>((a%360)+360)%360;
+const degFmt=a=>normAz(a).toFixed(6)+"°";
+const numFmt=(v,d=4)=>Number(v).toFixed(d);
+function buildPolyRows(){
+ const n=Math.max(3,Math.min(30,Math.floor(Number(polySides.value)||3)));polySides.value=n;
+ const old=[...polyInputRows.rows].map(r=>[r.cells[1].querySelector("input").value,r.cells[2].querySelector("input").value]);
+ const angleCount=polyType.value==="closed"?n:n-1;polyInputRows.innerHTML="";
+ for(let i=0;i<n;i++){
+  const r=document.createElement("tr"),name=polyType.value==="closed"?"Titik "+String.fromCharCode(65+i):"Titik "+String.fromCharCode(66+i);
+  const angle=i<angleCount?(old[i]?.[0]??(polyAngleType.value==="interior"?"90":"270")):"—";
+  const distance=old[i]?.[1]??"100";
+  r.innerHTML="<td>"+name+"</td><td>"+(i<angleCount?'<input type="number" step="0.000001" class="poly-angle" value="'+angle+'">':"—")+"</td><td><input type=\"number\" min=\"0.001\" step=\"0.001\" class=\"poly-distance\" value=\""+distance+"\"></td>";
+  polyInputRows.appendChild(r);
+ }
+ document.getElementById("polyEndControls").hidden=polyType.value!=="connected";
+}
+function polyRead(){
+ const type=polyType.value,n=Number(polySides.value),angleCount=type==="closed"?n:n-1;
+ const angles=[...polyInputRows.rows].slice(0,angleCount).map(r=>Number(r.querySelector(".poly-angle").value));
+ const distances=[...polyInputRows.rows].map(r=>Number(r.querySelector(".poly-distance").value));
+ if(angles.some(v=>!Number.isFinite(v)||v<0||v>=360))throw Error("Isi seluruh sudut dengan angka antara 0° dan 360°.");
+ if(distances.length!==n||distances.some(v=>!Number.isFinite(v)||v<=0))throw Error("Setiap sisi harus memiliki jarak lebih besar dari nol.");
+ const sx=Number(document.getElementById("polyStartX").value),sy=Number(document.getElementById("polyStartY").value),az=Number(document.getElementById("polyStartAz").value);
+ if(![sx,sy,az].every(Number.isFinite)||az<0||az>360)throw Error("Periksa koordinat awal dan azimut awal (0–360°).");
+ return{type,n,angles,distances,sx,sy,az};
+}
+function calculatePolygon(){
+ const error=document.getElementById("polyError"),results=document.getElementById("polyResults");error.textContent="";results.hidden=true;
+ try{
+  const p=polyRead(),interior=polyAngleType.value==="interior",method=polyMethod.value;
+  let corrected=[...p.angles],angularMisclosure=0,angleCorrection=0;
+  if(p.type==="closed"){
+   const theoretical=interior?(p.n-2)*180:(p.n+2)*180;
+   angularMisclosure=p.angles.reduce((a,b)=>a+b,0)-theoretical;
+   angleCorrection=-angularMisclosure/p.n;
+   corrected=p.angles.map(a=>a+angleCorrection);
+  }
+  const azimuths=[p.az];
+  for(let i=1;i<p.n;i++){
+   const beta=corrected[i-1];
+   azimuths.push(normAz(interior?azimuths[i-1]-beta+180:azimuths[i-1]+beta-180));
+  }
+  const dx=p.distances.map((d,i)=>d*Math.sin(azimuths[i]*Math.PI/180));
+  const dy=p.distances.map((d,i)=>d*Math.cos(azimuths[i]*Math.PI/180));
+  const sumX=dx.reduce((a,b)=>a+b,0),sumY=dy.reduce((a,b)=>a+b,0),totalD=p.distances.reduce((a,b)=>a+b,0);
+  let fx=0,fy=0,adjustable=p.type!=="open";
+  if(p.type==="closed"){fx=-sumX;fy=-sumY;}
+  if(p.type==="connected"){
+   const ex=Number(document.getElementById("polyEndX").value),ey=Number(document.getElementById("polyEndY").value);
+   if(!Number.isFinite(ex)||!Number.isFinite(ey))throw Error("Masukkan koordinat kontrol akhir untuk poligon terikat.");
+   fx=ex-(p.sx+sumX);fy=ey-(p.sy+sumY);
+  }
+  const absX=dx.reduce((a,b)=>a+Math.abs(b),0),absY=dy.reduce((a,b)=>a+Math.abs(b),0);
+  const corrX=p.distances.map((d,i)=>!adjustable?0:method==="transit"?(absX?fx*Math.abs(dx[i])/absX:0):fx*d/totalD);
+  const corrY=p.distances.map((d,i)=>!adjustable?0:method==="transit"?(absY?fy*Math.abs(dy[i])/absY:0):fy*d/totalD);
+  let x=p.sx,y=p.sy;
+  const coordinateRows=p.distances.map((d,i)=>{
+   const cx=corrX[i],cy=corrY[i];x+=dx[i]+cx;y+=dy[i]+cy;
+   return{side:"Sisi "+(i+1),d,az:azimuths[i],dx:dx[i],dy:dy[i],cx,cy,x,y};
+  });
+  const linearError=Math.hypot(fx,fy),precision=linearError>1e-12?totalD/linearError:Infinity;
+  document.getElementById("polyAngularError").textContent=p.type==="closed"?numFmt(angularMisclosure*3600,2)+"″":"Tidak dihitung";
+  document.getElementById("polyAngularCorrection").textContent=p.type==="closed"?"Koreksi tiap sudut: "+numFmt(angleCorrection*3600,2)+"″":"Jenis poligon ini tidak memiliki syarat penutup sudut pada input ini.";
+  document.getElementById("polyLinearError").textContent=adjustable?numFmt(linearError,4)+" m":"Tidak disesuaikan";
+  document.getElementById("polyLinearParts").textContent=adjustable?"fX = "+numFmt(fx,4)+" m · fY = "+numFmt(fy,4)+" m":"Poligon terbuka tanpa kontrol akhir";
+  document.getElementById("polyPrecision").textContent=adjustable?(Number.isFinite(precision)?"1 : "+Math.round(precision).toLocaleString("id-ID"):"Tepat"):"—";
+  document.getElementById("polyPrecisionNote").textContent=adjustable?"ΣD / √(fX² + fY²)":"Tidak tersedia tanpa penutupan";
+  document.getElementById("polyAngleRows").innerHTML=p.angles.map((a,i)=>"<tr><td>"+(p.type==="closed"?"Titik "+String.fromCharCode(65+i):"Titik "+String.fromCharCode(66+i))+"</td><td>"+numFmt(a,6)+"°</td><td>"+(p.type==="closed"?numFmt(angleCorrection*3600,3)+"″":"—")+"</td><td>"+numFmt(corrected[i],6)+"°</td><td>"+(i<p.n-1?degFmt(azimuths[i+1]):"—")+"</td></tr>").join("");
+  document.getElementById("polyAngleNote").textContent=p.type==="closed"?"Σ sudut ukur = "+numFmt(p.angles.reduce((a,b)=>a+b,0),6)+"°. Σ teoritis = "+numFmt(interior?(p.n-2)*180:(p.n+2)*180,6)+"°. fβ = Σ ukur − Σ teoritis = "+numFmt(angularMisclosure,6)+"°. kβ = −fβ / n = "+numFmt(angleCorrection,8)+"° per titik.":"Sudut dipakai sesuai input tanpa distribusi koreksi sudut karena tidak ada syarat geometris sudut tertutup.";
+  document.getElementById("polyCoordinateRows").innerHTML=coordinateRows.map(r=>"<tr><td>"+r.side+"</td><td>"+numFmt(r.d,3)+"</td><td>"+degFmt(r.az)+"</td><td>"+numFmt(r.dx,4)+"</td><td>"+numFmt(r.dy,4)+"</td><td>"+numFmt(r.cx,4)+"</td><td>"+numFmt(r.cy,4)+"</td><td>"+numFmt(r.x,4)+"</td><td>"+numFmt(r.y,4)+"</td></tr>").join("");
+  const methodName=method==="laprak"?"Metode Laprak":method==="bowditch"?"Bowditch (Compass Rule)":"Transit Rule";
+  document.getElementById("polyCoordinateNote").textContent=!adjustable?"Poligon terbuka tidak memiliki koordinat akhir kontrol, sehingga DATUM menampilkan koordinat hasil hitungan tanpa koreksi penutup.":(method==="transit"?"Transit Rule membagi fX menurut |ΔX|/Σ|ΔX| dan fY menurut |ΔY|/Σ|ΔY|.":method==="laprak"?"Metode Laprak membagi koreksi koordinat secara proporsional terhadap panjang sisi: kΔX = fX × Di/ΣD dan kΔY = fY × Di/ΣD. Untuk komponen koordinat, rumus ini setara dengan distribusi Bowditch.":"Bowditch membagi kesalahan penutup X dan Y secara proporsional terhadap panjang setiap sisi: kΔX = fX × Di/ΣD dan kΔY = fY × Di/ΣD.")+" Total jarak = "+numFmt(totalD,3)+" m.";
+  document.getElementById("polyConclusion").textContent="Metode terpilih: "+methodName+". Koordinat akhir hasil perhitungan = X "+numFmt(x,4)+" m; Y "+numFmt(y,4)+" m. "+(p.type==="closed"?"Poligon tertutup kembali ke koordinat awal setelah koreksi.":p.type==="connected"?"Koordinat akhir dibandingkan dengan kontrol akhir yang diberikan.":"Karena poligon terbuka tidak terikat, hasil koordinat belum memiliki pemeriksaan penutupan.");
+  results.hidden=false;results.scrollIntoView({behavior:"smooth",block:"start"});
+ }catch(e){error.textContent=e.message;}
+}
+polyType.addEventListener("change",buildPolyRows);polyAngleType.addEventListener("change",buildPolyRows);
+document.getElementById("polyBuildRows").addEventListener("click",buildPolyRows);
+document.getElementById("polyCalculate").addEventListener("click",calculatePolygon);
+document.getElementById("polyReset").addEventListener("click",()=>{
+ polyType.value="closed";polyAngleType.value="interior";polyMethod.value="laprak";polySides.value=5;
+ document.getElementById("polyStartX").value=1000;document.getElementById("polyStartY").value=1000;document.getElementById("polyStartAz").value=0;
+ document.getElementById("polyEndX").value=1500;document.getElementById("polyEndY").value=1500;
+ document.getElementById("polyError").textContent="";document.getElementById("polyResults").hidden=true;buildPolyRows();
+});
+buildPolyRows();
