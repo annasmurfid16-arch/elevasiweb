@@ -75,3 +75,6 @@
 .polygon-vertical-entry td:nth-child(3) input{display:inline-block;width:31%;min-width:0;margin:0 1% 0 0}
 .polygon-vertical-entry td:nth-child(n+4){min-width:88px}
 .polygon-vertical-entry tr:nth-child(4n+1) td{border-top:2px solid #dfe8e2}
+
+/* DATUM v0.15.0 — BM reference orientation and polygon plot */
+.polygon-initial-orientation{border:1px solid var(--line);border-radius:12px;padding:17px;margin:16px 0}.polygon-initial-orientation h3{font:700 14px Manrope;margin:0 0 5px}.polygon-initial-orientation>p{font-size:11px;color:var(--muted);margin:0 0 14px;line-height:1.6}.polygon-plot{min-height:260px;display:grid;place-items:center;background:#fbfdfb;border:1px solid var(--line);border-radius:10px;overflow:hidden}.polygon-plot svg{width:min(100%,620px);height:auto}.polygon-plot text{font-family:"DM Sans",sans-serif;font-weight:700}.polygon-panel .polygon-coordinates label{min-width:0}
