@@ -149,3 +149,62 @@ document.getElementById("resetCollimation").addEventListener("click",()=>{
  document.getElementById("collimationResults").hidden=true;
  document.getElementById("collimationError").textContent="";
 });
+
+
+// DATUM v0.9.3 — Theodolite instrument checks, based on Laprak Poligon.
+function readDMS(prefix){
+ const d=Number(document.getElementById(prefix+"deg").value),m=Number(document.getElementById(prefix+"min").value),s=Number(document.getElementById(prefix+"sec").value);
+ if(![d,m,s].every(Number.isFinite)||d<0||d>360||m<0||m>=60||s<0||s>=60)throw Error("Periksa format sudut: derajat 0–360, menit dan detik 0–<60.");
+ return d*3600+m*60+s;
+}
+function formatDMS(totalSeconds,precision=3){
+ const sign=totalSeconds<0?"−":"",v=Math.abs(totalSeconds),d=Math.floor(v/3600),m=Math.floor((v-d*3600)/60),s=v-d*3600-m*60;
+ return sign+d+"° "+String(m).padStart(2,"0")+"′ "+s.toFixed(precision).padStart(6,"0")+"″";
+}
+function setCheckStatus(id,pass){
+ const el=document.getElementById(id);el.textContent=pass?"MEMENUHI TOLERANSI":"DI LUAR TOLERANSI";el.className="collimation-status "+(pass?"pass":"fail");
+}
+function calcTheodoliteCollimation(){
+ const error=document.getElementById("theodoliteCollimationError"),result=document.getElementById("theodoliteCollimationResult");error.textContent="";result.hidden=true;
+ try{
+  const B=readDMS("colB"),LB=readDMS("colLB"),tol=Number(document.getElementById("colTolerance").value);
+  if(!Number.isFinite(tol)||tol<=0)throw Error("Toleransi harus lebih besar dari nol.");
+  // The report formula is β = (LB − B − 180°) / 2. Resolve the 360° wrap to the nearest 180° difference.
+  let delta=LB-B;while(delta>180*3600)delta-=360*3600;while(delta< -180*3600)delta+=360*3600;
+  const beta=(delta-180*3600)/2;
+  const betaEquivalent=(delta+180*3600)/2;
+  // Choose the branch whose magnitude is the smaller collimation deviation.
+  const chosen=Math.abs(beta)<=Math.abs(betaEquivalent)?beta:betaEquivalent;
+  const pass=Math.abs(chosen)<=tol;
+  document.getElementById("theodoliteBeta").textContent=formatDMS(chosen,3);
+  document.getElementById("theodoliteBetaSeconds").textContent=chosen.toFixed(3)+" detik busur (bertanda)";
+  setCheckStatus("theodoliteCollimationStatus",pass);
+  document.getElementById("theodoliteCollimationFormula").innerHTML="<strong>Rumus laporan praktikum</strong><br>β = (LB − B ± 180°) / 2<br>Selisih sudut terdekat = "+formatDMS(delta,3)+"<br>β terpilih = "+formatDMS(chosen,3)+" = "+chosen.toFixed(3)+"″";
+  document.getElementById("theodoliteCollimationConclusion").textContent="Nilai absolut kesalahan = "+Math.abs(chosen).toFixed(3)+"″, dengan toleransi "+tol.toFixed(3)+"″. "+(pass?"Hasil memenuhi batas toleransi laporan.":"Hasil melampaui batas toleransi laporan.");
+  result.hidden=false;
+ }catch(e){error.textContent=e.message;}
+}
+function calcVerticalIndex(){
+ const error=document.getElementById("verticalIndexError"),result=document.getElementById("verticalIndexResult");error.textContent="";result.hidden=true;
+ try{
+  const B=readDMS("idxB"),LB=readDMS("idxLB"),tol=Number(document.getElementById("idxTolerance").value);
+  if(!Number.isFinite(tol)||tol<=0)throw Error("Toleransi harus lebih besar dari nol.");
+  const p=180*3600-(LB+B)/2,pass=Math.abs(p)<=tol;
+  document.getElementById("verticalIndexValue").textContent=formatDMS(p,3);
+  document.getElementById("verticalIndexSeconds").textContent=p.toFixed(3)+" detik busur (bertanda)";
+  setCheckStatus("verticalIndexStatus",pass);
+  document.getElementById("verticalIndexFormula").innerHTML="<strong>Rumus laporan praktikum</strong><br>p = 180° − (LB + B) / 2<br>p = 180° − ("+formatDMS(LB,3)+" + "+formatDMS(B,3)+") / 2<br>p = "+formatDMS(p,3)+" = "+p.toFixed(3)+"″";
+  document.getElementById("verticalIndexConclusion").textContent="Nilai absolut kesalahan = "+Math.abs(p).toFixed(3)+"″, dengan toleransi "+tol.toFixed(3)+"″. "+(pass?"Hasil memenuhi batas toleransi laporan.":"Hasil melampaui batas toleransi laporan.");
+  result.hidden=false;
+ }catch(e){error.textContent=e.message;}
+}
+document.getElementById("calcTheodoliteCollimation").addEventListener("click",calcTheodoliteCollimation);
+document.getElementById("calcVerticalIndex").addEventListener("click",calcVerticalIndex);
+document.getElementById("resetTheodoliteCollimation").addEventListener("click",()=>{
+ ["colBdeg","colBmin","colBsec","colLBdeg","colLBmin","colLBsec"].forEach(id=>document.getElementById(id).value="");
+ document.getElementById("colTolerance").value="10";document.getElementById("theodoliteCollimationResult").hidden=true;document.getElementById("theodoliteCollimationError").textContent="";
+});
+document.getElementById("resetVerticalIndex").addEventListener("click",()=>{
+ ["idxBdeg","idxBmin","idxBsec","idxLBdeg","idxLBmin","idxLBsec"].forEach(id=>document.getElementById(id).value="");
+ document.getElementById("idxTolerance").value="10";document.getElementById("verticalIndexResult").hidden=true;document.getElementById("verticalIndexError").textContent="";
+});
