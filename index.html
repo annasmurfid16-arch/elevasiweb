@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=0.14.1">
+  <link rel="stylesheet" href="style.css?v=0.14.2">
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body>
@@ -190,9 +190,9 @@
         <div class="action-row"><button class="button button-primary" id="polyNextVertical" type="button">Lanjut ke Zenit & Stadia <span>↗</span></button></div>
       </section>
       <section class="polygon-input-page" id="polyVerticalPage" hidden>
-        <div class="method-intro"><strong>Tahap 2 — Data zenit dan stadia</strong><p>Masukkan bacaan untuk titik foresight setiap ruas. Zenit dan BA–BT–BB dipisahkan untuk muka B dan LB.</p></div>
-        <div class="table-wrap"><table class="result-table polygon-input-table polygon-vertical-entry"><thead><tr><th>Stasiun</th><th>Foresight</th><th>Zenit (° ′ ″)</th><th>BA (m)</th><th>BT (m)</th><th>BB (m)</th></tr></thead><tbody id="polyVerticalInputRows"></tbody></table></div>
-        <p class="helper-note">Jarak stadia dihitung dari K × (BA − BB) + C. Data zenit disimpan terpisah untuk setiap muka teropong; perhitungan jarak horizontal akan menggunakan reduksi sudut zenit.</p>
+        <div class="method-intro"><strong>Tahap 2 — Data zenit dan stadia</strong><p>Masukkan empat pengamatan pada setiap stasiun: BS B, FS B, FS LB, dan BS LB. Setiap pengamatan memiliki bacaan zenit serta BA–BT–BB.</p></div>
+        <div class="table-wrap"><table class="result-table polygon-input-table polygon-vertical-entry"><thead><tr><th>Stasiun</th><th>Pengamatan</th><th>Zenit (° ′ ″)</th><th>BA (m)</th><th>BT (m)</th><th>BB (m)</th></tr></thead><tbody id="polyVerticalInputRows"></tbody></table></div>
+        <p class="helper-note">Data BS dan FS pada muka B maupun LB disimpan lengkap. Jarak sisi poligon dihitung dari bacaan stadia foresight (FS); data backsight (BS) tetap dicatat sebagai data pengamatan mentah.</p>
         <div class="action-row"><button class="button button-quiet" id="polyBackAngle" type="button">← Kembali ke Data Sudut</button><button class="button button-primary" id="polyCalculate" type="button">Hitung poligon <span>↗</span></button></div>
       </section>
       <div class="project-actions polygon-project-actions"><button class="button button-light" id="savePolygonProject" type="button">↓ Simpan Project Poligon</button><button class="button button-light" id="loadPolygonProject" type="button">↑ Buka Project</button><span>File JSON menyimpan data Waterpass dan Poligon DATUM.</span></div>
@@ -209,8 +209,8 @@
         <p class="disclaimer" id="polyConclusion"></p>
       </div>
     </section>
-    <footer>DATUM<span>.</span> <small>Precision starts with a reference. · Versi 0.14.1</small></footer>
+    <footer>DATUM<span>.</span> <small>Precision starts with a reference. · Versi 0.14.2</small></footer>
   </main>
-  <script src="script.js?v=0.14.1"></script>
+  <script src="script.js?v=0.14.2"></script>
 </body>
 </html>
