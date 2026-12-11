@@ -425,7 +425,7 @@ function calculatePolygon(){
   const methodName=method==="laprak"?"Metode Laprak":method==="bowditch"?"Bowditch (Compass Rule)":"Transit Rule";
   document.getElementById("polyCoordinateNote").textContent=(method==="transit"?"Transit Rule membagi fX menurut |ΔX|/Σ|ΔX| dan fY menurut |ΔY|/Σ|ΔY|.":"Koreksi X dan Y dibagi proporsional terhadap panjang sisi: kΔX = fX × Di/ΣD dan kΔY = fY × Di/ΣD.")+" BM ekor tidak dimasukkan sebagai sisi. Total jarak poligon = "+numFmt(totalD,3)+" m.";
   document.getElementById("polyConclusion").textContent="Metode terpilih: "+methodName+". Koordinat akhir setelah koreksi = X "+numFmt(x,4)+" m; Y "+numFmt(y,4)+" m. Titik akhir kembali ke BM U.";
-  document.getElementById("polySummary").textContent="Lintasan tertutup: BM U → "+vertices.slice(1).map(v=>v.label).join(" → ")+" → BM U. Setiap label titik menampilkan koordinat X dan Y; label pada garis menunjukkan jarak sisi yang digunakan. BM referensi hanya digunakan untuk azimut awal.";
+  document.getElementById("polySummary").textContent="Lintasan tertutup: "+["BM U",...Array.from({length:p.n-1},(_,i)=>"P"+(i+1)),"BM U"].join(" → ")+". Setiap label titik menampilkan koordinat X dan Y; label pada garis menunjukkan jarak sisi yang digunakan. BM referensi hanya digunakan untuk azimut awal.";
   const vertices=[{x:p.sx,y:p.sy,label:"BM U"},...coordinateRows.slice(0,-1).map((r,i)=>({x:r.x,y:r.y,label:"P"+(i+1)}))];
   const allX=vertices.map(v=>v.x),allY=vertices.map(v=>v.y),minX=Math.min(...allX),maxX=Math.max(...allX),minY=Math.min(...allY),maxY=Math.max(...allY);
   const span=Math.max(maxX-minX,maxY-minY)||1,pad=span*0.24,scale=650/(span+2*pad),px=xv=>125+(xv-minX+pad)*scale,py=yv=>650-(yv-minY+pad)*scale;
