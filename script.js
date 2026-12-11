@@ -429,7 +429,7 @@ function calculatePolygon(){
   const vertices=[{x:p.sx,y:p.sy,label:"BM U"},...coordinateRows.slice(0,-1).map((r,i)=>({x:r.x,y:r.y,label:"P"+(i+1)}))];
   const allX=vertices.map(v=>v.x),allY=vertices.map(v=>v.y),minX=Math.min(...allX),maxX=Math.max(...allX),minY=Math.min(...allY),maxY=Math.max(...allY);
   const span=Math.max(maxX-minX,maxY-minY)||1,pad=span*0.24,scale=650/(span+2*pad),px=xv=>125+(xv-minX+pad)*scale,py=yv=>650-(yv-minY+pad)*scale;
-  const svgPts=vertices.map(v=>px(v.x)+","+py(v.y)).join(" ");
+  const svgPts=[...vertices,vertices[0]].map(v=>px(v.x)+","+py(v.y)).join(" ");
   const lineLabels=vertices.map((v,i)=>{const next=vertices[(i+1)%vertices.length],mx=(px(v.x)+px(next.x))/2,my=(py(v.y)+py(next.y))/2,dx=px(next.x)-px(v.x),dy=py(next.y)-py(v.y),len=Math.hypot(dx,dy)||1,ox=-dy/len*15,oy=dx/len*15;return'<text class="poly-distance-label" x="'+(mx+ox)+'" y="'+(my+oy)+'" text-anchor="middle">'+numFmt(coordinateRows[i].d,3)+' m</text>';}).join("");
   const pointLabels=vertices.map(v=>'<circle cx="'+px(v.x)+'" cy="'+py(v.y)+'" r="5" fill="#176b50"/><text class="poly-point-label" x="'+(px(v.x)+9)+'" y="'+(py(v.y)-12)+'"><tspan x="'+(px(v.x)+9)+'" dy="0">'+v.label+'</tspan><tspan x="'+(px(v.x)+9)+'" dy="13">X '+numFmt(v.x,3)+'</tspan><tspan x="'+(px(v.x)+9)+'" dy="12">Y '+numFmt(v.y,3)+'</tspan></text>').join("");
   document.getElementById("polyPlot").innerHTML='<svg viewBox="0 0 900 720" role="img" aria-label="Poligon dengan koordinat setiap titik dan jarak setiap sisi"><polyline points="'+svgPts+'" fill="none" stroke="#176b50" stroke-width="3" stroke-linejoin="round"/>'+lineLabels+pointLabels+'</svg>';
