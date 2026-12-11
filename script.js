@@ -363,20 +363,22 @@ function polyRead(){
   dB.push(db);dLB.push(dlb);zB.push(vb?vb.zenith:NaN);zLB.push(vlb?vlb.zenith:NaN);
   distances.push(face==="B"?db:face==="LB"?dlb:(db+dlb)/2);
  }
- return{type,n,angleCount,face,anglesB,anglesLB,angles,dB,dLB,zB,zLB,distances,rawObservations,sx,sy,rx,ry,azRef,initialHA,az,direction};
+ return{type,n,angleCount,face,angleType:document.getElementById("polyAngleType").value,anglesB,anglesLB,angles,dB,dLB,zB,zLB,distances,rawObservations,sx,sy,rx,ry,azRef,initialHA,az,direction};
 }
 function calculatePolygon(){
  const error=document.getElementById("polyError"),results=document.getElementById("polyResults");error.textContent="";results.hidden=true;
  try{
-  const p=polyRead(),interior=true,method=polyMethod.value;
+  const p=polyRead(),method=polyMethod.value;
   if(p.type!=="closed")throw Error("Alur BM referensi–BM U pada versi ini menggunakan poligon tertutup.");
   let corrected=[...p.angles],angularMisclosure=0,angleCorrection=0;
-  const theoretical=(p.n-2)*180;
+  const isExterior=p.angleType==="exterior";
+  const theoretical=isExterior?(p.n+2)*180:(p.n-2)*180;
   angularMisclosure=p.angles.reduce((a,b)=>a+b,0)-theoretical;
   angleCorrection=-angularMisclosure/p.n;corrected=p.angles.map(a=>a+angleCorrection);
+  const interiorCorrected=isExterior?corrected.map(a=>360-a):corrected;
   const azimuths=[p.az];
   for(let i=1;i<p.n;i++){
-   const beta=corrected[i];
+   const beta=interiorCorrected[i];
    azimuths.push(normAz(azimuths[i-1]+180-beta));
   }
   const dx=p.distances.map((d,i)=>d*Math.sin(azimuths[i]*Math.PI/180)),dy=p.distances.map((d,i)=>d*Math.cos(azimuths[i]*Math.PI/180));
@@ -395,7 +397,7 @@ function calculatePolygon(){
   document.getElementById("polyPrecision").textContent=Number.isFinite(precision)?"1 : "+Math.round(precision).toLocaleString("id-ID"):"Tepat";
   document.getElementById("polyPrecisionNote").textContent="ΣD / √(fX² + fY²)";
   document.getElementById("polyAngleRows").innerHTML=p.angles.map((a,i)=>"<tr><td>"+polyStationName(i)+"</td><td>"+(Number.isFinite(p.anglesB[i])?numFmt(p.anglesB[i],6)+"°":"—")+"</td><td>"+(Number.isFinite(p.anglesLB[i])?numFmt(p.anglesLB[i],6)+"°":"—")+"</td><td>"+numFmt(a,6)+"°</td><td>"+numFmt(angleCorrection*3600,3)+"″</td><td>"+numFmt(corrected[i],6)+"°</td><td>"+(i<p.n-1?degFmt(azimuths[i+1]):"—")+"</td></tr>").join("");
-  document.getElementById("polyAngleNote").textContent="Azimut BM U → BM referensi = "+degFmt(p.azRef)+". HA orientasi awal (BS BM referensi, FS P1) = "+degFmt(p.initialHA)+". Azimut awal BM U → P1 = "+degFmt(p.az)+". Sudut di BM U yang masuk Σ sudut adalah sudut penutup (BS P6, FS P1); orientasi awal tidak dihitung sebagai sudut poligon. Σ ukur = "+numFmt(p.angles.reduce((a,b)=>a+b,0),6)+"°. Σ teoritis = "+numFmt(theoretical,6)+"°. fβ = "+numFmt(angularMisclosure,6)+"°.";
+  document.getElementById("polyAngleNote").textContent="Jenis sudut: "+(isExterior?"sudut luar refleks":"sudut dalam")+". Azimut BM U → BM referensi = "+degFmt(p.azRef)+". HA orientasi awal (BS BM referensi, FS P1) = "+degFmt(p.initialHA)+". Azimut awal BM U → P1 = "+degFmt(p.az)+". Sudut di BM U yang masuk Σ sudut adalah sudut penutup; orientasi awal tidak dihitung sebagai sudut poligon. Σ ukur = "+numFmt(p.angles.reduce((a,b)=>a+b,0),6)+"°. Σ teoritis = "+numFmt(theoretical,6)+"°. fβ = "+numFmt(angularMisclosure,6)+"°.";
   document.getElementById("polyCoordinateRows").innerHTML=coordinateRows.map((r,i)=>"<tr><td>"+r.side+"</td><td>"+(Number.isFinite(p.dB[i])?numFmt(p.dB[i],3):"—")+"</td><td>"+(Number.isFinite(p.dLB[i])?numFmt(p.dLB[i],3):"—")+"</td><td>"+numFmt(r.d,3)+"</td><td>"+degFmt(r.az)+"</td><td>"+numFmt(r.dx,4)+"</td><td>"+numFmt(r.dy,4)+"</td><td>"+numFmt(r.cx,4)+"</td><td>"+numFmt(r.cy,4)+"</td><td>"+numFmt(r.x,4)+"</td><td>"+numFmt(r.y,4)+"</td></tr>").join("");
   const methodName=method==="laprak"?"Metode Laprak":method==="bowditch"?"Bowditch (Compass Rule)":"Transit Rule";
   document.getElementById("polyCoordinateNote").textContent=(method==="transit"?"Transit Rule membagi fX menurut |ΔX|/Σ|ΔX| dan fY menurut |ΔY|/Σ|ΔY|.":"Koreksi X dan Y dibagi proporsional terhadap panjang sisi: kΔX = fX × Di/ΣD dan kΔY = fY × Di/ΣD.")+" BM ekor tidak dimasukkan sebagai sisi. Total jarak poligon = "+numFmt(totalD,3)+" m.";
@@ -417,7 +419,7 @@ document.getElementById("polyNextVertical").addEventListener("click",()=>setPoly
 document.getElementById("polyBackAngle").addEventListener("click",()=>setPolygonPage("angle"));
 document.getElementById("polyCalculate").addEventListener("click",calculatePolygon);
 document.getElementById("polyReset").addEventListener("click",()=>{
- polyType.value="closed";polyAngleType.value="interior";polyMethod.value="laprak";polyFaceMode.value="both";polySides.value=7;polyTraverseDirection.value="clockwise";
+ polyType.value="closed";polyAngleType.value="interior";polyMethod.value="laprak";polyFaceMode.value="both";polySides.value=6;polyTraverseDirection.value="clockwise";
  ["polyStartX","polyStartY","polyRefX","polyRefY","polyStadiaK","polyStadiaC","polyEndX","polyEndY"].forEach((id,i)=>document.getElementById(id).value=["","","","","100","0","1500","1500"][i]);
  document.querySelectorAll("#polyInitialHaB input,#polyInitialHaLB input").forEach(el=>el.value="");
  document.getElementById("polyError").textContent="";document.getElementById("polyResults").hidden=true;buildPolyRows();setPolygonPage("angle");
