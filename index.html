@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=0.15.0">
+  <link rel="stylesheet" href="style.css?v=0.16.0">
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body>
@@ -162,9 +162,9 @@
       <div class="polygon-config">
         <label>Posisi teropong<select id="polyFaceMode"><option value="both">B + LB (rata-rata)</option><option value="B">B saja</option><option value="LB">LB saja</option></select></label>
         <label>Jenis poligon<select id="polyType"><option value="closed">Poligon tertutup BM U</option></select></label>
-        <label>Jenis sudut<select id="polyAngleType"><option value="interior">Sudut dalam poligon</option></select></label>
+        <label>Jenis sudut<select id="polyAngleType"><option value="interior">Sudut dalam poligon</option><option value="exterior">Sudut luar refleks poligon</option></select></label>
         <label>Metode penyesuaian<select id="polyMethod"><option value="laprak">Metode Laprak</option><option value="bowditch">Bowditch (Compass Rule)</option><option value="transit">Transit Rule</option></select></label>
-        <label>Jumlah sisi<input id="polySides" type="number" min="3" max="30" step="1" value="7"></label>
+        <label>Jumlah sisi<input id="polySides" type="number" min="3" max="30" step="1" value="6"></label>
       </div>
       <div class="method-intro"><strong>Koordinat titik kontrol</strong><p>BM referensi hanya menentukan azimut awal. BM U adalah titik awal sekaligus titik akhir poligon; BM referensi tidak menjadi sisi poligon.</p></div>
       <div class="polygon-coordinates">
@@ -190,7 +190,7 @@
         <label>Koordinat Y akhir diketahui (m)<input id="polyEndY" type="number" step="0.001" value="1500"></label>
         <p class="helper-note">Koreksi koordinat dihitung terhadap koordinat kontrol akhir. Azimut akhir belum menjadi syarat ikat dalam versi ini.</p>
       </div>
-      <div class="polygon-input-head"><div><h3>Input data pengamatan</h3><p>Masukkan data secara bertahap agar kolom sudut DMS tidak bercampur dengan bacaan zenit dan rambu.</p></div><button class="button button-light" id="polyBuildRows" type="button">Perbarui jumlah sisi</button></div>
+      <div class="polygon-input-head"><div><h3>Input data pengamatan</h3><p>Masukkan data secara bertahap agar kolom sudut DMS tidak bercampur dengan bacaan zenit dan rambu.</p></div><button class="button button-light" id="polyBuildRows" type="button">Perbarui jumlah titik</button></div>
       <div class="polygon-tabs" role="tablist" aria-label="Tahap input poligon">
         <button class="polygon-tab active" id="polyAngleTab" type="button" role="tab" aria-selected="true">01 · Data Sudut HA</button>
         <button class="polygon-tab" id="polyVerticalTab" type="button" role="tab" aria-selected="false">02 · Data Zenit & Stadia</button>
@@ -221,8 +221,8 @@
         <div class="panel chart-panel"><div class="section-heading compact"><div><h2>3. Visualisasi lintasan poligon</h2><p>Sketsa berdasarkan koordinat hasil penyesuaian.</p></div></div><div id="polyPlot" class="polygon-plot"></div><div class="method-note" id="polySummary"></div></div><p class="disclaimer" id="polyConclusion"></p>
       </div>
     </section>
-    <footer>DATUM<span>.</span> <small>Precision starts with a reference. · Versi 0.15.0</small></footer>
+    <footer>DATUM<span>.</span> <small>Precision starts with a reference. · Versi 0.16.0</small></footer>
   </main>
-  <script src="script.js?v=0.15.0"></script>
+  <script src="script.js?v=0.16.0"></script>
 </body>
 </html>
