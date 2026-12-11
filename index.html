@@ -8,13 +8,13 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=0.9.3">
+  <link rel="stylesheet" href="style.css?v=0.10.0">
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body>
   <header class="topbar">
     <a class="brand" href="#"><span class="brand-mark">D</span><span>DATUM<span class="brand-dot">.</span></span></a>
-    <nav class="top-nav"><a href="#pengukuran">Waterpass</a><a href="#ujiKolimasi">Uji Kolimasi</a><a href="#theodolite">Theodolite</a></nav><span class="top-note">GEODESY TOOLKIT <i></i> SURVEY</span>
+    <nav class="top-nav"><a href="#pengukuran">Waterpass</a><a href="#ujiKolimasi">Uji Kolimasi</a><a href="#theodolite">Theodolite</a><a href="#polygon">Poligon</a></nav><span class="top-note">GEODESY TOOLKIT <i></i> SURVEY</span>
   </header>
   <main class="container">
     <section class="intro">
@@ -152,8 +152,43 @@
       </div>
       <p class="disclaimer">Hasil ini merupakan perhitungan pemeriksaan berdasarkan rumus laporan praktikum, bukan pengganti prosedur penyetelan mekanis atau sertifikat kalibrasi alat. Tanda kesalahan dipertahankan; pemeriksaan toleransi menggunakan nilai absolut.</p>
     </section>
-    <footer>DATUM<span>.</span> <small>Precision starts with a reference. · Versi 0.9.3</small></footer>
+
+    <section class="panel polygon-panel" id="polygon">
+      <div class="section-heading"><div><span class="step">05</span><div><h2>Perhitungan Poligon Theodolite</h2><p>Pilih bentuk poligon dan metode penyesuaian, lalu lihat proses hitungnya.</p></div></div><span class="pill pill-green">POLIGON</span></div>
+      <div class="method-intro"><strong>Alur perhitungan</strong><p>Masukkan data sudut, jarak, koordinat awal, dan azimut awal. DATUM menampilkan koreksi sudut (untuk poligon tertutup), azimut, komponen koordinat, koreksi koordinat, koordinat akhir, dan ketelitian linear.</p></div>
+      <div class="polygon-config">
+        <label>Jenis poligon<select id="polyType"><option value="closed">Poligon tertutup</option><option value="open">Poligon terbuka (tidak terikat)</option><option value="connected">Poligon terikat (awal–akhir diketahui)</option></select></label>
+        <label>Jenis sudut<select id="polyAngleType"><option value="interior">Sudut dalam</option><option value="exterior">Sudut luar</option></select></label>
+        <label>Metode penyesuaian<select id="polyMethod"><option value="laprak">Metode Laprak</option><option value="bowditch">Bowditch (Compass Rule)</option><option value="transit">Transit Rule</option></select></label>
+        <label>Jumlah sisi<input id="polySides" type="number" min="3" max="30" step="1" value="5"></label>
+      </div>
+      <div class="polygon-coordinates">
+        <label>Koordinat X awal (m)<input id="polyStartX" type="number" step="0.001" value="1000"></label>
+        <label>Koordinat Y awal (m)<input id="polyStartY" type="number" step="0.001" value="1000"></label>
+        <label>Azimut awal (°)<input id="polyStartAz" type="number" step="0.000001" min="0" max="360" value="0"></label>
+      </div>
+      <div id="polyEndControls" class="polygon-coordinates" hidden>
+        <label>Koordinat X akhir diketahui (m)<input id="polyEndX" type="number" step="0.001" value="1500"></label>
+        <label>Koordinat Y akhir diketahui (m)<input id="polyEndY" type="number" step="0.001" value="1500"></label>
+        <p class="helper-note">Untuk poligon terikat, koreksi koordinat dihitung terhadap koordinat kontrol akhir. Sudut tidak disesuaikan terhadap azimut akhir pada versi ini.</p>
+      </div>
+      <div class="polygon-input-head"><div><h3>Data pengukuran</h3><p>Sudut dimasukkan dalam derajat desimal; jarak dalam meter.</p></div><button class="button button-light" id="polyBuildRows" type="button">Perbarui jumlah sisi</button></div>
+      <div class="table-wrap"><table class="result-table polygon-input-table"><thead><tr><th>Titik / stasiun</th><th>Sudut ukur (°)</th><th>Jarak sisi (m)</th></tr></thead><tbody id="polyInputRows"></tbody></table></div>
+      <div class="action-row"><button class="button button-primary" id="polyCalculate" type="button">Hitung poligon <span>↗</span></button><button class="button button-quiet" id="polyReset" type="button">Reset</button></div>
+      <p class="error" id="polyError" role="alert"></p>
+      <div id="polyResults" hidden>
+        <div class="metrics polygon-metrics">
+          <article class="metric"><span>Kesalahan penutup sudut</span><strong id="polyAngularError">—</strong><small id="polyAngularCorrection">—</small></article>
+          <article class="metric"><span>Kesalahan penutup koordinat</span><strong id="polyLinearError">—</strong><small id="polyLinearParts">—</small></article>
+          <article class="metric"><span>Ketelitian linear</span><strong id="polyPrecision">—</strong><small id="polyPrecisionNote">—</small></article>
+        </div>
+        <div class="panel result-panel"><div class="section-heading compact"><div><h2>1. Koreksi sudut dan azimut</h2><p>Menunjukkan sudut ukur, koreksi, sudut terkoreksi, dan azimut tiap sisi.</p></div></div><div class="table-wrap"><table class="result-table"><thead><tr><th>Titik</th><th>Sudut ukur (°)</th><th>Koreksi (″)</th><th>Sudut terkoreksi (°)</th><th>Azimut sisi (°)</th></tr></thead><tbody id="polyAngleRows"></tbody></table></div><div class="method-note" id="polyAngleNote"></div></div>
+        <div class="panel result-panel"><div class="section-heading compact"><div><h2>2. Komponen koordinat dan koreksi</h2><p>Perhitungan ΔX, ΔY, koreksi tiap sisi, dan koordinat titik.</p></div></div><div class="table-wrap"><table class="result-table polygon-output-table"><thead><tr><th>Sisi</th><th>Jarak (m)</th><th>Azimut (°)</th><th>D sin Az / ΔX</th><th>D cos Az / ΔY</th><th>Koreksi X</th><th>Koreksi Y</th><th>X akhir</th><th>Y akhir</th></tr></thead><tbody id="polyCoordinateRows"></tbody></table></div><div class="method-note" id="polyCoordinateNote"></div></div>
+        <p class="disclaimer" id="polyConclusion"></p>
+      </div>
+    </section>
+    <footer>DATUM<span>.</span> <small>Precision starts with a reference. · Versi 0.10.0</small></footer>
   </main>
-  <script src="script.js?v=0.9.3"></script>
+  <script src="script.js?v=0.10.0"></script>
 </body>
 </html>
