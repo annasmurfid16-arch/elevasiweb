@@ -26,9 +26,9 @@ function read(t,name,k,c){
 }
 function projectData(){
  const ids=["startElevation","knownEnd","stadiaK","stadiaC"];
- const polyConfigIds=["polyFaceMode","polyType","polyAngleType","polyMethod","polySides","polyStartX","polyStartY","polyRefX","polyRefY","polyTraverseDirection","polyStadiaK","polyStadiaC","polyEndX","polyEndY"];
+ const polyConfigIds=["polyFaceMode","polyType","polyAngleType","polyMethod","polySides","polyDistanceMode","polyStartX","polyStartY","polyRefX","polyRefY","polyTraverseDirection","polyStadiaK","polyStadiaC","polyEndX","polyEndY"];
  const captureRows=tbody=>[...tbody.rows].map(r=>({key:r.dataset.key,values:[...r.querySelectorAll("input")].map(x=>x.value)}));
- return{format:"ElevasiWebProject",version:"0.8",savedAt:new Date().toISOString(),values:Object.fromEntries(ids.map(id=>[id,document.getElementById(id).value])),go:[...goRows.rows].map(r=>selectors.map(q=>r.querySelector(q).value)),back:[...returnRows.rows].map(r=>selectors.map(q=>r.querySelector(q).value)),polygon:{config:Object.fromEntries(polyConfigIds.map(id=>[id,document.getElementById(id).value])),initialHA:{B:[...document.querySelectorAll("#polyInitialHaB input")].map(x=>x.value),LB:[...document.querySelectorAll("#polyInitialHaLB input")].map(x=>x.value)},angles:captureRows(polyAngleInputRows),vertical:captureRows(polyVerticalInputRows),activePage:document.getElementById("polyVerticalPage").hidden?"angle":"vertical"}};
+ return{format:"ElevasiWebProject",version:"0.8",savedAt:new Date().toISOString(),values:Object.fromEntries(ids.map(id=>[id,document.getElementById(id).value])),go:[...goRows.rows].map(r=>selectors.map(q=>r.querySelector(q).value)),back:[...returnRows.rows].map(r=>selectors.map(q=>r.querySelector(q).value)),polygon:{config:Object.fromEntries(polyConfigIds.map(id=>[id,document.getElementById(id).value])),initialHA:{B:[...document.querySelectorAll("#polyInitialHaB input")].map(x=>x.value),LB:[...document.querySelectorAll("#polyInitialHaLB input")].map(x=>x.value)},angles:captureRows(polyAngleInputRows),vertical:captureRows(polyVerticalInputRows),distances:[...polyDistanceInputRows.rows].map(r=>({key:r.dataset.key,method:r.querySelector("select").value,value:r.querySelector("input").value})),activePage:document.getElementById("polyVerticalPage").hidden?"angle":"vertical"}};
 }
 function saveProject(){
  const blob=new Blob([JSON.stringify(projectData(),null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");
@@ -46,7 +46,7 @@ function loadProject(p){
   buildPolyRows();
   if(pc.initialHA){[["#polyInitialHaB",pc.initialHA.B],["#polyInitialHaLB",pc.initialHA.LB]].forEach(([selector,values])=>{if(values)[...document.querySelectorAll(selector+" input")].forEach((el,i)=>el.value=values[i]??"");});}
   const restore=(tbody,saved)=>{(saved||[]).forEach(item=>{const row=[...tbody.rows].find(r=>r.dataset.key===item.key);if(row)row.querySelectorAll("input").forEach((el,i)=>el.value=item.values[i]??"");});};
-  restore(polyAngleInputRows,pc.angles);restore(polyVerticalInputRows,pc.vertical);setPolygonPage(pc.activePage==="vertical"?"vertical":"angle");
+  restore(polyAngleInputRows,pc.angles);restore(polyVerticalInputRows,pc.vertical);(pc.distances||[]).forEach(item=>{const row=[...polyDistanceInputRows.rows].find(r=>r.dataset.key===item.key);if(row){row.querySelector("select").value=item.method||"optical";row.querySelector("input").value=item.value||"";row.querySelector("select").disabled=polyDistanceMode.value!=="mixed";row.querySelector("input").disabled=polyDistanceMode.value==="optical"||(polyDistanceMode.value==="mixed"&&row.querySelector("select").value!=="manual");}});setPolygonPage(pc.activePage==="vertical"?"vertical":"angle");
   document.getElementById("polyError").textContent="";document.getElementById("polyResults").hidden=true;
  }
  document.getElementById("results").hidden=true;if(reportChart){reportChart.destroy();reportChart=null;}if(propChart){propChart.destroy();propChart=null;}
@@ -251,7 +251,7 @@ document.getElementById("resetVerticalIndex").addEventListener("click",()=>{
 
 // DATUM v0.13.0 — staged polygon observations (HA first, zenith/stadia second).
 const polyFaceMode=document.getElementById("polyFaceMode"),polyType=document.getElementById("polyType"),polyAngleType=document.getElementById("polyAngleType"),polyMethod=document.getElementById("polyMethod"),polySides=document.getElementById("polySides");
-const polyAngleInputRows=document.getElementById("polyAngleInputRows"),polyVerticalInputRows=document.getElementById("polyVerticalInputRows");
+const polyAngleInputRows=document.getElementById("polyAngleInputRows"),polyVerticalInputRows=document.getElementById("polyVerticalInputRows"),polyDistanceInputRows=document.getElementById("polyDistanceInputRows"),polyDistanceMode=document.getElementById("polyDistanceMode");
 const normAz=a=>((a%360)+360)%360;
 const degFmt=a=>normAz(a).toFixed(6)+"°";
 const numFmt=(v,d=4)=>Number(v).toFixed(d);
@@ -271,8 +271,9 @@ function buildPolyRows(){
  const n=Math.max(3,Math.min(30,Math.floor(Number(polySides.value)||3)));polySides.value=n;
  const oldAngle=new Map([...polyAngleInputRows.querySelectorAll("tr[data-key]")].map(r=>[r.dataset.key,[...r.querySelectorAll("input")].map(x=>x.value)]));
  const oldVertical=new Map([...polyVerticalInputRows.querySelectorAll("tr[data-key]")].map(r=>[r.dataset.key,[...r.querySelectorAll("input")].map(x=>x.value)]));
+ const oldDistance=new Map([...polyDistanceInputRows.querySelectorAll("tr[data-key]")].map(r=>[r.dataset.key,[r.querySelector("select")?.value||"optical",r.querySelector("input")?.value||""]]));
  const angleCount=polyType.value==="closed"?n:n-1,face=polyFaceMode.value;
- polyAngleInputRows.innerHTML="";polyVerticalInputRows.innerHTML="";
+ polyAngleInputRows.innerHTML="";polyVerticalInputRows.innerHTML="";polyDistanceInputRows.innerHTML="";
  for(let i=0;i<n;i++){
   const station=polyStationName(i);
   const angleObs=[["bsb","BS · B",i===0?"P6":"Titik sebelumnya"],["fsb","FS · B",i===0?"P1":"Titik berikutnya"],["fslb","FS · LB",i===0?"P1":"Titik berikutnya"],["bslb","BS · LB",i===0?"P6":"Titik sebelumnya"]];
@@ -285,6 +286,15 @@ function buildPolyRows(){
    if((face==="B"&&key.includes("lb"))||(face==="LB"&&key.includes("b")&&!key.includes("lb")))r.querySelectorAll("input").forEach(el=>el.disabled=true);
    polyAngleInputRows.appendChild(r);
   });
+  const distanceRow=document.createElement("tr");distanceRow.dataset.key=station;
+  const target=i===n-1?"BM U":"P"+(i+1),oldD=oldDistance.get(station);
+  distanceRow.innerHTML="<td>"+station+" → "+target+"</td><td><select class=\"poly-distance-method\"><option value=\"manual\">Pita ukur</option><option value=\"optical\">Optis</option></select></td><td><input class=\"poly-distance-manual\" type=\"number\" min=\"0\" step=\"0.001\" placeholder=\"Jarak horizontal (m)\"></td>";
+  const dm=distanceRow.querySelector("select"),di=distanceRow.querySelector("input");
+  if(oldD){dm.value=oldD[0];di.value=oldD[1];}else dm.value=polyDistanceMode.value==="manual"?"manual":"optical";
+  dm.disabled=polyDistanceMode.value!=="mixed";
+  di.disabled=polyDistanceMode.value==="optical"||(polyDistanceMode.value==="mixed"&&dm.value!=="manual");
+  dm.addEventListener("change",()=>{di.disabled=dm.value!=="manual";});
+  polyDistanceInputRows.appendChild(distanceRow);
   const verticalObs=[["bsb","BS · B"],["fsb","FS · B"],["fslb","FS · LB"],["bslb","BS · LB"]];
   verticalObs.forEach(([key,label])=>{
    const r=document.createElement("tr");r.dataset.key=station+"-"+key;
@@ -324,7 +334,7 @@ function polyRead(){
   const diff=((initialLB-initialB+540)%360)-180;initialHA=normAz(initialB+diff/2);
  }
  const az=normAz(azRef+initialHA);
- const anglesB=[],anglesLB=[],angles=[],dB=[],dLB=[],zB=[],zLB=[],distances=[],rawObservations=[];
+ const anglesB=[],anglesLB=[],angles=[],dB=[],dLB=[],zB=[],zLB=[],distances=[],distanceMethods=[],rawObservations=[];
  const findAngle=(station,key)=>angleRows.find(r=>r.dataset.key===station+"-"+key);
  const findVertical=(station,key)=>verticalRows.find(r=>r.dataset.key===station+"-"+key);
  const direction=document.getElementById("polyTraverseDirection").value;
@@ -343,27 +353,37 @@ function polyRead(){
    }
    if(face==="B")angles.push(ab);else if(face==="LB")angles.push(alb);else{const diff=((alb-ab+540)%360)-180;angles.push(normAz(ab+diff/2));}
   }
-  const readObservation=(key,label)=>{
-   const r=findVertical(station,key),z=polyReadDms(r,"poly-z"+key,"zenit "+label);
-   const get=cls=>{const el=r.querySelector("."+cls);return el&&!el.disabled&&el.value.trim()!==""?Number(el.value):NaN;};
-   const ba=get("poly-ba"+key),bt=get("poly-bt"+key),bb=get("poly-bb"+key);
-   if(![z,ba,bt,bb].every(Number.isFinite))throw Error("Lengkapi zenit, BA, BT, dan BB "+label+" pada stasiun "+station+".");
-   if(!(ba>=bt&&bt>=bb))throw Error("Urutan bacaan "+label+" harus BA ≥ BT ≥ BB pada stasiun "+station+".");
-   const slope=K*(ba-bb)+C;if(slope<=0)throw Error("Jarak optis "+label+" harus lebih besar dari nol.");
-   return{zenith:normAz(z),ba,bt,bb,slope};
-  };
+  const distanceRow=polyDistanceInputRows.querySelector('tr[data-key="'+station+'"]');
+  const sideMode=polyDistanceMode.value==="mixed"?distanceRow.querySelector("select").value:polyDistanceMode.value;
+  const manualValue=distanceRow.querySelector("input").value.trim();
+  let db=NaN,dlb=NaN,sideDistance=NaN;
   const obs={};
-  if(face!=="LB"){obs.bsb=readObservation("bsb","BS B");obs.fsb=readObservation("fsb","FS B");}
-  if(face!=="B"){obs.fslb=readObservation("fslb","FS LB");obs.bslb=readObservation("bslb","BS LB");}
+  if(sideMode==="manual"){
+   sideDistance=Number(manualValue);
+   if(manualValue===""||!Number.isFinite(sideDistance)||sideDistance<=0)throw Error("Masukkan jarak pita ukur horizontal yang valid untuk sisi "+station+" → "+(i===n-1?"BM U":"P"+(i+1))+".");
+  }else{
+   const readObservation=(key,label)=>{
+    const r=findVertical(station,key),z=polyReadDms(r,"poly-z"+key,"zenit "+label);
+    const get=cls=>{const el=r.querySelector("."+cls);return el&&!el.disabled&&el.value.trim()!==""?Number(el.value):NaN;};
+    const ba=get("poly-ba"+key),bt=get("poly-bt"+key),bb=get("poly-bb"+key);
+    if(![z,ba,bt,bb].every(Number.isFinite))throw Error("Lengkapi zenit, BA, BT, dan BB "+label+" pada stasiun "+station+".");
+    if(!(ba>=bt&&bt>=bb))throw Error("Urutan bacaan "+label+" harus BA ≥ BT ≥ BB pada stasiun "+station+".");
+    const slope=K*(ba-bb)+C;if(slope<=0)throw Error("Jarak optis "+label+" harus lebih besar dari nol.");
+    return{zenith:normAz(z),ba,bt,bb,slope};
+   };
+   if(face!=="LB"){obs.bsb=readObservation("bsb","BS B");obs.fsb=readObservation("fsb","FS B");}
+   if(face!=="B"){obs.fslb=readObservation("fslb","FS LB");obs.bslb=readObservation("bslb","BS LB");}
+   const horizontalDistance=(o,isLB)=>{const zen=isLB?360-o.zenith:o.zenith;return o.slope*Math.sin(zen*Math.PI/180);};
+   const vb=face==="LB"?null:{...obs.fsb,d:horizontalDistance(obs.fsb,false)};
+   const vlb=face==="B"?null:{...obs.fslb,d:horizontalDistance(obs.fslb,true)};
+   db=vb?vb.d:NaN;dlb=vlb?vlb.d:NaN;
+   sideDistance=face==="B"?db:face==="LB"?dlb:(db+dlb)/2;
+  }
   rawObservations.push({station,...obs});
-  const horizontalDistance=(o,isLB)=>{const zen=isLB?360-o.zenith:o.zenith;return o.slope*Math.sin(zen*Math.PI/180);};
-  const vb=face==="LB"?null:{...obs.fsb,d:horizontalDistance(obs.fsb,false)};
-  const vlb=face==="B"?null:{...obs.fslb,d:horizontalDistance(obs.fslb,true)};
-  const db=vb?vb.d:NaN,dlb=vlb?vlb.d:NaN;
-  dB.push(db);dLB.push(dlb);zB.push(vb?vb.zenith:NaN);zLB.push(vlb?vlb.zenith:NaN);
-  distances.push(face==="B"?db:face==="LB"?dlb:(db+dlb)/2);
+  dB.push(db);dLB.push(dlb);zB.push(obs.fsb?obs.fsb.zenith:NaN);zLB.push(obs.fslb?obs.fslb.zenith:NaN);
+  distanceMethods.push(sideMode);distances.push(sideDistance);
  }
- return{type,n,angleCount,face,angleType:document.getElementById("polyAngleType").value,anglesB,anglesLB,angles,dB,dLB,zB,zLB,distances,rawObservations,sx,sy,rx,ry,azRef,initialHA,az,direction};
+ return{type,n,angleCount,face,angleType:document.getElementById("polyAngleType").value,anglesB,anglesLB,angles,dB,dLB,zB,zLB,distances,distanceMethods,rawObservations,sx,sy,rx,ry,azRef,initialHA,az,direction};
 }
 function calculatePolygon(){
  const error=document.getElementById("polyError"),results=document.getElementById("polyResults");error.textContent="";results.hidden=true;
@@ -413,6 +433,7 @@ function calculatePolygon(){
  }catch(e){error.textContent=e.message;if(/HA|koordinat|BM referensi/.test(e.message))setPolygonPage("angle");else setPolygonPage("vertical");}
 }
 polyType.addEventListener("change",buildPolyRows);polyAngleType.addEventListener("change",buildPolyRows);polyFaceMode.addEventListener("change",buildPolyRows);
+polyDistanceMode.addEventListener("change",buildPolyRows);
 document.getElementById("polyBuildRows").addEventListener("click",buildPolyRows);
 document.getElementById("polyAngleTab").addEventListener("click",()=>setPolygonPage("angle"));
 document.getElementById("polyVerticalTab").addEventListener("click",()=>setPolygonPage("vertical"));
@@ -420,7 +441,7 @@ document.getElementById("polyNextVertical").addEventListener("click",()=>setPoly
 document.getElementById("polyBackAngle").addEventListener("click",()=>setPolygonPage("angle"));
 document.getElementById("polyCalculate").addEventListener("click",calculatePolygon);
 document.getElementById("polyReset").addEventListener("click",()=>{
- polyType.value="closed";polyAngleType.value="interior";polyMethod.value="laprak";polyFaceMode.value="both";polySides.value=6;polyTraverseDirection.value="clockwise";
+ polyType.value="closed";polyAngleType.value="interior";polyMethod.value="laprak";polyFaceMode.value="both";polySides.value=6;polyDistanceMode.value="manual";polyTraverseDirection.value="clockwise";
  ["polyStartX","polyStartY","polyRefX","polyRefY","polyStadiaK","polyStadiaC","polyEndX","polyEndY"].forEach((id,i)=>document.getElementById(id).value=["","","","","100","0","1500","1500"][i]);
  document.querySelectorAll("#polyInitialHaB input,#polyInitialHaLB input").forEach(el=>el.value="");
  document.getElementById("polyError").textContent="";document.getElementById("polyResults").hidden=true;buildPolyRows();setPolygonPage("angle");
