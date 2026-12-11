@@ -340,9 +340,9 @@ function polyRead(){
   if(face!=="LB"){obs.bsb=readObservation("bsb","BS B");obs.fsb=readObservation("fsb","FS B");}
   if(face!=="B"){obs.fslb=readObservation("fslb","FS LB");obs.bslb=readObservation("bslb","BS LB");}
   rawObservations.push({station,...obs});
-  const horizontalDistance=o=>{const zen=o.zenith;return o.slope*Math.sin(zen*Math.PI/180);};
-  const vb=face==="LB"?null:{...obs.fsb,d:horizontalDistance(obs.fsb)};
-  const vlb=face==="B"?null:{...obs.fslb,d:horizontalDistance(obs.fslb)};
+  const horizontalDistance=(o,isLB)=>{const zen=isLB?360-o.zenith:o.zenith;return o.slope*Math.sin(zen*Math.PI/180);};
+  const vb=face==="LB"?null:{...obs.fsb,d:horizontalDistance(obs.fsb,false)};
+  const vlb=face==="B"?null:{...obs.fslb,d:horizontalDistance(obs.fslb,true)};
   const db=vb?vb.d:NaN,dlb=vlb?vlb.d:NaN;
   dB.push(db);dLB.push(dlb);zB.push(vb?vb.zenith:NaN);zLB.push(vlb?vlb.zenith:NaN);
   distances.push(face==="B"?db:face==="LB"?dlb:(db+dlb)/2);
