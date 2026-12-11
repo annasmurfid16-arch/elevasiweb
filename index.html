@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=0.17.0">
+  <link rel="stylesheet" href="style.css?v=0.18.0">
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body>
@@ -165,6 +165,7 @@
         <label>Jenis sudut<select id="polyAngleType"><option value="interior">Sudut dalam poligon</option><option value="exterior">Sudut luar refleks poligon</option></select></label>
         <label>Metode penyesuaian<select id="polyMethod"><option value="laprak">Metode Laprak</option><option value="bowditch">Bowditch (Compass Rule)</option><option value="transit">Transit Rule</option></select></label>
         <label>Jumlah sisi<input id="polySides" type="number" min="3" max="30" step="1" value="6"></label>
+        <label>Metode pengukuran jarak<select id="polyDistanceMode"><option value="manual">Pita ukur · manual</option><option value="optical">Optis · stadia</option><option value="mixed">Campuran · per sisi</option></select></label>
       </div>
       <div class="method-intro"><strong>Koordinat titik kontrol</strong><p>BM referensi hanya menentukan azimut awal. BM U adalah titik awal sekaligus titik akhir poligon; BM referensi tidak menjadi sisi poligon.</p></div>
       <div class="polygon-coordinates">
@@ -202,9 +203,11 @@
         <div class="action-row"><button class="button button-primary" id="polyNextVertical" type="button">Lanjut ke Zenit & Stadia <span>↗</span></button></div>
       </section>
       <section class="polygon-input-page" id="polyVerticalPage" hidden>
+        <div class="method-intro"><strong>Jarak lapangan per sisi</strong><p>Pilih metode jarak di pengaturan. Untuk pita ukur, masukkan jarak horizontal secara manual. Mode campuran memungkinkan setiap sisi memilih pita ukur atau optis.</p></div>
+        <div class="table-wrap"><table class="result-table polygon-input-table polygon-distance-entry"><thead><tr><th>Sisi</th><th>Metode sisi</th><th>Jarak manual (m)</th></tr></thead><tbody id="polyDistanceInputRows"></tbody></table></div>
         <div class="method-intro"><strong>Tahap 2 — Data zenit dan stadia</strong><p>Masukkan empat pengamatan pada setiap stasiun: BS B, FS B, FS LB, dan BS LB. Setiap pengamatan memiliki bacaan zenit serta BA–BT–BB. Untuk jarak sisi, gunakan FS di BM U, P1, P2, P3, P4, P5, dan P6.</p></div>
         <div class="table-wrap"><table class="result-table polygon-input-table polygon-vertical-entry"><thead><tr><th>Stasiun</th><th>Pengamatan</th><th>Zenit (° ′ ″)</th><th>BA (m)</th><th>BT (m)</th><th>BB (m)</th></tr></thead><tbody id="polyVerticalInputRows"></tbody></table></div>
-        <p class="helper-note">Data BS dan FS pada muka B maupun LB disimpan lengkap. Jarak sisi poligon dihitung dari bacaan stadia foresight (FS); data backsight (BS) tetap dicatat sebagai data pengamatan mentah.</p>
+        <p class="helper-note">Jika menggunakan optis, jarak horizontal dihitung dari stadia foresight (FS). Jika menggunakan pita ukur, jarak manual menjadi dasar ΔX dan ΔY. Data zenit/stadia tetap dapat disimpan sebagai catatan pengamatan.</p>
         <div class="action-row"><button class="button button-quiet" id="polyBackAngle" type="button">← Kembali ke Data Sudut</button><button class="button button-primary" id="polyCalculate" type="button">Hitung poligon <span>↗</span></button></div>
       </section>
       <div class="project-actions polygon-project-actions"><button class="button button-light" id="savePolygonProject" type="button">↓ Simpan Project Poligon</button><button class="button button-light" id="loadPolygonProject" type="button">↑ Buka Project</button><span>File JSON menyimpan data Waterpass dan Poligon DATUM.</span></div>
@@ -221,8 +224,8 @@
         <div class="panel chart-panel"><div class="section-heading compact"><div><h2>3. Visualisasi lintasan poligon</h2><p>Sketsa berdasarkan koordinat hasil penyesuaian.</p></div></div><div id="polyPlot" class="polygon-plot"></div><div class="method-note" id="polySummary"></div></div><p class="disclaimer" id="polyConclusion"></p>
       </div>
     </section>
-    <footer>DATUM<span>.</span> <small>Precision starts with a reference. · Versi 0.17.0</small></footer>
+    <footer>DATUM<span>.</span> <small>Precision starts with a reference. · Versi 0.18.0</small></footer>
   </main>
-  <script src="script.js?v=0.17.0"></script>
+  <script src="script.js?v=0.18.0"></script>
 </body>
 </html>
