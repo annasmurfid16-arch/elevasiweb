@@ -242,7 +242,7 @@ function polyRead(){
   const bab=val(r,"poly-bab"),btb=val(r,"poly-btb"),bbb=val(r,"poly-bbb"),balb=val(r,"poly-balb"),btlb=val(r,"poly-btlb"),bblb=val(r,"poly-bblb");
   if(i<angleCount){
    if(![bsb,fsb,fslb,bslb].every(Number.isFinite))throw Error("Lengkapi empat bacaan HA B/LB pada stasiun "+String.fromCharCode(65+i)+".");
-   const ab=normAz(fsb-bsb),alb=normAz(bslb-fslb);
+   const ab=normAz(fsb-bsb),alb=normAz(fslb-bslb);
    // The two face angles should represent the same turn; arithmetic mean after wrap normalization.
    const diff=((alb-ab+540)%360)-180,mean=normAz(ab+diff/2);
    anglesB.push(ab);anglesLB.push(alb);angles.push(mean);
