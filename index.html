@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=0.13.0">
+  <link rel="stylesheet" href="style.css?v=0.14.0">
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body>
@@ -195,6 +195,7 @@
         <p class="helper-note">Jarak stadia dihitung dari K × (BA − BB) + C. Data zenit disimpan terpisah untuk setiap muka teropong; perhitungan jarak horizontal akan menggunakan reduksi sudut zenit.</p>
         <div class="action-row"><button class="button button-quiet" id="polyBackAngle" type="button">← Kembali ke Data Sudut</button><button class="button button-primary" id="polyCalculate" type="button">Hitung poligon <span>↗</span></button></div>
       </section>
+      <div class="project-actions polygon-project-actions"><button class="button button-light" id="savePolygonProject" type="button">↓ Simpan Project Poligon</button><button class="button button-light" id="loadPolygonProject" type="button">↑ Buka Project</button><span>File JSON menyimpan data Waterpass dan Poligon DATUM.</span></div>
       <div class="action-row polygon-reset-row"><button class="button button-quiet" id="polyReset" type="button">Reset seluruh input</button></div>
       <p class="error" id="polyError" role="alert"></p>
       <div id="polyResults" hidden>
@@ -208,8 +209,8 @@
         <p class="disclaimer" id="polyConclusion"></p>
       </div>
     </section>
-    <footer>DATUM<span>.</span> <small>Precision starts with a reference. · Versi 0.13.0</small></footer>
+    <footer>DATUM<span>.</span> <small>Precision starts with a reference. · Versi 0.14.0</small></footer>
   </main>
-  <script src="script.js?v=0.13.0"></script>
+  <script src="script.js?v=0.14.0"></script>
 </body>
 </html>
