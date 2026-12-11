@@ -45,18 +45,43 @@ function loadProject(p){
 function calculate(){
  errorBox.textContent="";
  try{
-  const h1=Number(document.getElementById("startElevation").value),h2=Number(document.getElementById("knownEnd").value),k=Number(document.getElementById("stadiaK").value),c=Number(document.getElementById("stadiaC").value);
-  if(![h1,h2,k,c].every(Number.isFinite)||k<=0)throw Error("Periksa elevasi kontrol dan konstanta stadia; K harus > 0.");
-  const go=read(goRows,"pergi",k,c),back=read(returnRows,"pulang",k,c),rev=[...back].reverse(),mean=go.map((x,i)=>(x.dh-rev[i].dh)/2),goTotal=go.reduce((sum,x)=>sum+x.dh,0),meanTotal=mean.reduce((sum,x)=>sum+x,0),computedEnd=h1+meanTotal,misclosure=h2-computedEnd;
+  const mode=document.getElementById("levelMode").value;
+  const h1=Number(document.getElementById("startElevation").value),endRaw=document.getElementById("knownEnd").value.trim(),h2=endRaw===""?NaN:Number(endRaw),k=Number(document.getElementById("stadiaK").value),c=Number(document.getElementById("stadiaC").value);
+  if(!Number.isFinite(h1)||!Number.isFinite(k)||k<=0||!Number.isFinite(c))throw Error("Periksa elevasi BM awal dan konstanta stadia; K harus > 0.");
+  const go=read(goRows,"pergi",k,c);
+  let back=[],rev=[],mean;
+  if(mode==="roundtrip"){
+   if(!Number.isFinite(h2))throw Error("Masukkan elevasi BM akhir untuk mode pergi–pulang.");
+   back=read(returnRows,"pulang",k,c);rev=[...back].reverse();
+   mean=go.map((x,i)=>(x.dh-rev[i].dh)/2);
+  }else{
+   if(mode==="go-known"&&!Number.isFinite(h2))throw Error("Masukkan elevasi BM akhir yang diketahui untuk menghitung koreksi penutup.");
+   mean=go.map(x=>x.dh);
+  }
+  const goTotal=go.reduce((sum,x)=>sum+x.dh,0),meanTotal=mean.reduce((sum,x)=>sum+x,0),computedEnd=h1+meanTotal;
+  const hasClosure=mode==="roundtrip"||mode==="go-known",misclosure=hasClosure?h2-computedEnd:null;
   const build=(lengths,equal)=>{
    const total=lengths.reduce((sum,x)=>sum+x,0);if(lengths.some(x=>!Number.isFinite(x)||x<=0)||total<=0)throw Error("Jarak setiap ruas harus lebih besar dari nol.");
    let cumulative=0,previous=h1;const points=[{label:"BM Awal",sta:0,h:h1,dh:0,len:0,slope:null}],segments=[];
-   mean.forEach((dh,i)=>{cumulative+=lengths[i];const correction=equal?misclosure/mean.length:misclosure*(cumulative/total),raw=h1+mean.slice(0,i+1).reduce((sum,x)=>sum+x,0),corrected=raw+correction,correctedDh=corrected-previous,slope=correctedDh/lengths[i]*100;points.push({label:pointNames[i+1],sta:cumulative,h:corrected,dh:correctedDh,len:lengths[i],slope});segments.push({from:pointNames[i],to:pointNames[i+1],dh,len:lengths[i],correction,h:corrected,correctedDh});previous=corrected;});
+   mean.forEach((dh,i)=>{cumulative+=lengths[i];const correction=hasClosure?(equal?misclosure/mean.length:misclosure*(cumulative/total)):0,raw=h1+mean.slice(0,i+1).reduce((sum,x)=>sum+x,0),corrected=raw+correction,correctedDh=corrected-previous,slope=correctedDh/lengths[i]*100;points.push({label:pointNames[i+1]||("Titik "+(i+1)),sta:cumulative,h:corrected,dh:correctedDh,len:lengths[i],slope});segments.push({from:pointNames[i]||("Titik "+i),to:pointNames[i+1]||("Titik "+(i+1)),dh,len:lengths[i],correction,h:corrected,correctedDh});previous=corrected;});
    return{points,segments,total};
   };
-  const report=build(go.map(x=>x.length),true),prop=build(go.map((x,i)=>(x.length+rev[i].length)/2),false);
-  const fill=(prefix,result)=>{document.getElementById(prefix+"Dh").textContent=fmt(goTotal)+" m";document.getElementById(prefix+"End").textContent=fmt(computedEnd)+" m";document.getElementById(prefix+"Misclosure").textContent=fmt(misclosure)+" m";document.getElementById(prefix+"Rows").innerHTML=result.segments.map(x=>"<tr><td>"+x.from+" → "+x.to+"</td><td>"+fmt(x.dh)+"</td><td>"+fmt(x.len,2)+"</td><td>"+fmt(x.correction)+"</td><td>"+fmt(x.correctedDh)+"</td><td>"+fmt(x.h)+"</td></tr>").join("");document.getElementById(prefix+"ProfileRows").innerHTML=result.points.map((p,i)=>"<tr><td>"+p.label+"</td><td>"+fmt(p.h)+"</td><td>"+(i?fmt(p.len,2):"—")+"</td><td>"+fmt(p.sta,2)+"</td><td>"+(i?fmt(p.dh):"—")+"</td><td>"+(i?fmt(p.slope,3)+"%":"—")+"</td></tr>").join("");document.getElementById(prefix+"Note").textContent="Misclosure = "+fmt(misclosure)+" m. Total jarak = "+fmt(result.total,2)+" m. Elevasi akhir setelah koreksi = "+fmt(result.points.at(-1).h)+" m.";};
-  fill("report",report);fill("prop",prop);document.getElementById("results").hidden=false;drawChart("reportChart",report.points);drawChart("propChart",prop.points);showMethod("report");document.getElementById("results").scrollIntoView({behavior:"smooth",block:"start"});
+  const report=build(go.map(x=>x.length),true),prop=build(mode==="roundtrip"?go.map((x,i)=>(x.length+rev[i].length)/2):go.map(x=>x.length),false);
+  const fill=(prefix,result)=>{
+   document.getElementById(prefix+"Dh").textContent=fmt(goTotal)+" m";
+   document.getElementById(prefix+"End").textContent=fmt(computedEnd)+" m";
+   document.getElementById(prefix+"Misclosure").textContent=hasClosure?fmt(misclosure)+" m":"Tidak tersedia";
+   document.getElementById(prefix+"Rows").innerHTML=result.segments.map(x=>"<tr><td>"+x.from+" → "+x.to+"</td><td>"+fmt(x.dh)+"</td><td>"+fmt(x.len,2)+"</td><td>"+fmt(x.correction)+"</td><td>"+fmt(x.correctedDh)+"</td><td>"+fmt(x.h)+"</td></tr>").join("");
+   document.getElementById(prefix+"ProfileRows").innerHTML=result.points.map((p,i)=>"<tr><td>"+p.label+"</td><td>"+fmt(p.h)+"</td><td>"+(i?fmt(p.len,2):"—")+"</td><td>"+fmt(p.sta,2)+"</td><td>"+(i?fmt(p.dh):"—")+"</td><td>"+(i?fmt(p.slope,3)+"%":"—")+"</td></tr>").join("");
+   document.getElementById(prefix+"Note").textContent=hasClosure?"Misclosure = "+fmt(misclosure)+" m. Total jarak = "+fmt(result.total,2)+" m. Elevasi akhir setelah koreksi = "+fmt(result.points.at(-1).h)+" m.":"Mode pergi saja tanpa BM akhir diketahui: koreksi penutup tidak diterapkan. Elevasi yang ditampilkan merupakan elevasi hasil observasi mentah.";
+  };
+  fill("report",report);fill("prop",prop);
+  document.querySelector("#reportPage .method-intro p").textContent=hasClosure?"Koreksi dibagi rata ke setiap ruas, menggunakan jarak pengukuran pergi.":"Tidak ada BM akhir sebagai kontrol; koreksi penutup tidak diterapkan.";
+  document.querySelector("#proportionalPage .method-intro p").textContent=hasClosure?(mode==="roundtrip"?"Koreksi dibagikan berdasarkan jarak kumulatif dan jarak rata-rata pergi–pulang.":"Koreksi dibagikan berdasarkan jarak kumulatif pengukuran pergi."): "Tidak ada BM akhir sebagai kontrol; koreksi penutup tidak diterapkan.";
+  document.querySelector("#results .result-heading p").textContent=mode==="roundtrip"?"Pengolahan dua arah dengan pemeriksaan salah penutup.":hasClosure?"Pengolahan satu arah dengan kontrol elevasi BM akhir.":"Pengolahan satu arah tanpa kontrol elevasi akhir.";
+  document.querySelector("#reportPage .metric small:nth-child(3)").textContent=mode==="roundtrip"?"Hasil rata-rata pergi-pulang":"Hasil pengukuran pergi";
+  document.querySelector("#proportionalPage .metric small:nth-child(3)").textContent=mode==="roundtrip"?"Hasil rata-rata pergi-pulang":"Hasil pengukuran pergi";
+  document.getElementById("results").hidden=false;drawChart("reportChart",report.points);drawChart("propChart",prop.points);showMethod("report");document.getElementById("results").scrollIntoView({behavior:"smooth",block:"start"});
  }catch(e){errorBox.textContent=e.message;}
 }
 const profileLabelsPlugin={
@@ -91,6 +116,7 @@ function updateDistances(){
   r.querySelector(".distance-cell").textContent=[a,b,d,e].every(Number.isFinite)?fmt(dist(a,b,k,c)+dist(d,e,k,c),2)+" m":"—";
  }));
 }
+document.getElementById("levelMode").addEventListener("change",()=>{const mode=document.getElementById("levelMode").value;document.getElementById("returnBlock").hidden=mode!=="roundtrip";document.getElementById("knownEnd").disabled=mode==="go-free";document.getElementById("knownEnd").placeholder=mode==="go-free"?"Tidak diperlukan":"Elevasi BM akhir";});
 document.getElementById("addGo").addEventListener("click",()=>addSetup(goRows));
 document.getElementById("addReturn").addEventListener("click",()=>addSetup(returnRows));
 document.getElementById("calculate").addEventListener("click",calculate);
@@ -99,7 +125,7 @@ document.getElementById("saveProject").addEventListener("click",saveProject);
 document.getElementById("loadProject").addEventListener("click",()=>document.getElementById("projectFile").click());
 document.getElementById("projectFile").addEventListener("change",async e=>{const f=e.target.files[0];if(!f)return;try{loadProject(JSON.parse(await f.text()));}catch(err){document.getElementById("projectStatus").textContent=err.message;}e.target.value="";});
 document.getElementById("reset").addEventListener("click",()=>{
- document.getElementById("startElevation").value="231.112";document.getElementById("knownEnd").value="232.538";
+ document.getElementById("startElevation").value="231.112";document.getElementById("knownEnd").value="232.538";document.getElementById("levelMode").value="roundtrip";document.getElementById("returnBlock").hidden=false;document.getElementById("knownEnd").disabled=false;
  document.getElementById("stadiaK").value="100";document.getElementById("stadiaC").value="0";
  goRows.innerHTML="";returnRows.innerHTML="";
  for(let i=0;i<SEGMENT_COUNT;i++){addSetup(goRows);addSetup(returnRows);}
@@ -211,7 +237,7 @@ document.getElementById("resetVerticalIndex").addEventListener("click",()=>{
 
 
 // DATUM v0.11.0 — Polygon traverse from raw B/LB observations.
-const polyType=document.getElementById("polyType"),polyAngleType=document.getElementById("polyAngleType"),polyMethod=document.getElementById("polyMethod"),polySides=document.getElementById("polySides"),polyInputRows=document.getElementById("polyInputRows");
+const polyFaceMode=document.getElementById("polyFaceMode"),polyType=document.getElementById("polyType"),polyAngleType=document.getElementById("polyAngleType"),polyMethod=document.getElementById("polyMethod"),polySides=document.getElementById("polySides"),polyInputRows=document.getElementById("polyInputRows");
 const normAz=a=>((a%360)+360)%360;
 const degFmt=a=>normAz(a).toFixed(6)+"°";
 const numFmt=(v,d=4)=>Number(v).toFixed(d);
@@ -219,41 +245,58 @@ function buildPolyRows(){
  const n=Math.max(3,Math.min(30,Math.floor(Number(polySides.value)||3)));polySides.value=n;
  const old=[...polyInputRows.rows].map(r=>[...r.querySelectorAll("input")].map(x=>x.value));
  const angleCount=polyType.value==="closed"?n:n-1;polyInputRows.innerHTML="";
+ const face=polyFaceMode.value;
  for(let i=0;i<n;i++){
   const r=document.createElement("tr"),vals=old[i]||["0","90","270","180","1.500","1.400","1.300","1.500","1.400","1.300"];
   const fields=[["bsb","0"],["fsb","90"],["fslb","270"],["bslb","180"],["bab","1.500"],["btb","1.400"],["bbb","1.300"],["balb","1.500"],["btlb","1.400"],["bblb","1.300"]];
   const cells=fields.map(([key,def],j)=>'<td><input type="number" step="0.000001" class="poly-'+key+'" value="'+(vals[j]??def)+'"></td>').join("");
   r.innerHTML="<td>"+(String.fromCharCode(65+i))+"</td>"+cells;
   if(i>=angleCount) r.querySelectorAll(".poly-bsb,.poly-fsb,.poly-fslb,.poly-bslb").forEach(el=>el.disabled=true);
+  if(face==="B")r.querySelectorAll(".poly-fslb,.poly-bslb,.poly-balb,.poly-btlb,.poly-bblb").forEach(el=>el.disabled=true);
+  if(face==="LB")r.querySelectorAll(".poly-bsb,.poly-fsb,.poly-bab,.poly-btb,.poly-bbb").forEach(el=>el.disabled=true);
   polyInputRows.appendChild(r);
  }
  document.getElementById("polyEndControls").hidden=polyType.value!=="connected";
 }
 function polyRead(){
- const type=polyType.value,n=Number(polySides.value),angleCount=type==="closed"?n:n-1;
+ const type=polyType.value,n=Number(polySides.value),angleCount=type==="closed"?n:n-1,face=polyFaceMode.value;
  const rows=[...polyInputRows.rows],K=Number(document.getElementById("polyStadiaK").value),C=Number(document.getElementById("polyStadiaC").value);
  const sx=Number(document.getElementById("polyStartX").value),sy=Number(document.getElementById("polyStartY").value),az=Number(document.getElementById("polyStartAz").value);
  if(!Number.isFinite(K)||K<=0||!Number.isFinite(C))throw Error("Periksa konstanta stadia K dan C.");
  if(![sx,sy,az].every(Number.isFinite)||az<0||az>360)throw Error("Periksa koordinat awal dan azimut awal (0–360°).");
  const anglesB=[],anglesLB=[],angles=[],dB=[],dLB=[],distances=[];
- const val=(row,cls)=>{const el=row.querySelector("."+cls);return el&&!el.disabled?Number(el.value):NaN;};
+ const val=(row,cls)=>{const el=row.querySelector("."+cls);return el&&!el.disabled&&el.value.trim()!==""?Number(el.value):NaN;};
  rows.forEach((r,i)=>{
   const bsb=val(r,"poly-bsb"),fsb=val(r,"poly-fsb"),fslb=val(r,"poly-fslb"),bslb=val(r,"poly-bslb");
   const bab=val(r,"poly-bab"),btb=val(r,"poly-btb"),bbb=val(r,"poly-bbb"),balb=val(r,"poly-balb"),btlb=val(r,"poly-btlb"),bblb=val(r,"poly-bblb");
+  let ab=NaN,alb=NaN;
   if(i<angleCount){
-   if(![bsb,fsb,fslb,bslb].every(Number.isFinite))throw Error("Lengkapi empat bacaan HA B/LB pada stasiun "+String.fromCharCode(65+i)+".");
-   const ab=normAz(fsb-bsb),alb=normAz(fslb-bslb);
-   // The two face angles should represent the same turn; arithmetic mean after wrap normalization.
-   const diff=((alb-ab+540)%360)-180,mean=normAz(ab+diff/2);
-   anglesB.push(ab);anglesLB.push(alb);angles.push(mean);
+   if(face!=="LB"){
+    if(![bsb,fsb].every(Number.isFinite))throw Error("Lengkapi HA BS dan FS teropong B pada stasiun "+String.fromCharCode(65+i)+".");
+    ab=normAz(fsb-bsb);anglesB.push(ab);
+   }
+   if(face!=="B"){
+    if(![fslb,bslb].every(Number.isFinite))throw Error("Lengkapi HA FS dan BS teropong LB pada stasiun "+String.fromCharCode(65+i)+".");
+    alb=normAz(fslb-bslb);anglesLB.push(alb);
+   }
+   if(face==="B")angles.push(ab);
+   else if(face==="LB")angles.push(alb);
+   else{const diff=((alb-ab+540)%360)-180;angles.push(normAz(ab+diff/2));}
   }
-  if(![bab,btb,bbb,balb,btlb,bblb].every(Number.isFinite))throw Error("Lengkapi BA, BT, BB foresight B dan LB pada stasiun "+String.fromCharCode(65+i)+".");
-  if(!(bab>=btb&&btb>=bbb&&balb>=btlb&&btlb>=bblb))throw Error("Urutan bacaan foresight harus BA ≥ BT ≥ BB pada stasiun "+String.fromCharCode(65+i)+".");
-  const db=K*(bab-bbb)+C,dlb=K*(balb-bblb)+C;
-  if(db<=0||dlb<=0)throw Error("Jarak optis harus lebih besar dari nol pada stasiun "+String.fromCharCode(65+i)+".");
-  dB.push(db);dLB.push(dlb);distances.push((db+dlb)/2);
+  let db=NaN,dlb=NaN;
+  if(face!=="LB"){
+   if(![bab,btb,bbb].every(Number.isFinite))throw Error("Lengkapi BA, BT, BB foresight B pada stasiun "+String.fromCharCode(65+i)+".");
+   if(!(bab>=btb&&btb>=bbb))throw Error("Urutan bacaan B harus BA ≥ BT ≥ BB pada stasiun "+String.fromCharCode(65+i)+".");
+   db=K*(bab-bbb)+C;if(db<=0)throw Error("Jarak optis B harus lebih besar dari nol.");
+  }
+  if(face!=="B"){
+   if(![balb,btlb,bblb].every(Number.isFinite))throw Error("Lengkapi BA, BT, BB foresight LB pada stasiun "+String.fromCharCode(65+i)+".");
+   if(!(balb>=btlb&&btlb>=bblb))throw Error("Urutan bacaan LB harus BA ≥ BT ≥ BB pada stasiun "+String.fromCharCode(65+i)+".");
+   dlb=K*(balb-bblb)+C;if(dlb<=0)throw Error("Jarak optis LB harus lebih besar dari nol.");
+  }
+  dB.push(db);dLB.push(dlb);distances.push(face==="B"?db:face==="LB"?dlb:(db+dlb)/2);
  });
- return{type,n,angleCount,anglesB,anglesLB,angles,dB,dLB,distances,sx,sy,az};
+ return{type,n,angleCount,face,anglesB,anglesLB,angles,dB,dLB,distances,sx,sy,az};
 }
 function calculatePolygon(){
  const error=document.getElementById("polyError"),results=document.getElementById("polyResults");error.textContent="";results.hidden=true;
@@ -293,20 +336,20 @@ function calculatePolygon(){
   document.getElementById("polyLinearParts").textContent=adjustable?"fX = "+numFmt(fx,4)+" m · fY = "+numFmt(fy,4)+" m":"Poligon terbuka tanpa kontrol akhir";
   document.getElementById("polyPrecision").textContent=adjustable?(Number.isFinite(precision)?"1 : "+Math.round(precision).toLocaleString("id-ID"):"Tepat"):"—";
   document.getElementById("polyPrecisionNote").textContent=adjustable?"ΣD / √(fX² + fY²)":"Tidak tersedia tanpa penutupan";
-  document.getElementById("polyAngleRows").innerHTML=p.angles.map((a,i)=>"<tr><td>"+String.fromCharCode(65+i)+"</td><td>"+numFmt(p.anglesB[i],6)+"°</td><td>"+numFmt(p.anglesLB[i],6)+"°</td><td>"+numFmt(a,6)+"°</td><td>"+(p.type==="closed"?numFmt(angleCorrection*3600,3)+"″":"—")+"</td><td>"+numFmt(corrected[i],6)+"°</td><td>"+(i<p.n-1?degFmt(azimuths[i+1]):"—")+"</td></tr>").join("");
-  document.getElementById("polyAngleNote").textContent=p.type==="closed"?"Σ sudut rata-rata = "+numFmt(p.angles.reduce((a,b)=>a+b,0),6)+"°. Σ teoritis = "+numFmt(interior?(p.n-2)*180:(p.n+2)*180,6)+"°. fβ = Σ ukur − Σ teoritis = "+numFmt(angularMisclosure,6)+"°. Koreksi tiap sudut = −fβ/n = "+numFmt(angleCorrection,8)+"°.":"Sudut B dan LB dirata-ratakan setelah normalisasi arah putaran. Tidak ada koreksi geometris sudut untuk jenis poligon ini.";
-  document.getElementById("polyCoordinateRows").innerHTML=coordinateRows.map((r,i)=>"<tr><td>"+r.side+"</td><td>"+numFmt(p.dB[i],3)+"</td><td>"+numFmt(p.dLB[i],3)+"</td><td>"+numFmt(r.d,3)+"</td><td>"+degFmt(r.az)+"</td><td>"+numFmt(r.dx,4)+"</td><td>"+numFmt(r.dy,4)+"</td><td>"+numFmt(r.cx,4)+"</td><td>"+numFmt(r.cy,4)+"</td><td>"+numFmt(r.x,4)+"</td><td>"+numFmt(r.y,4)+"</td></tr>").join("");
+  document.getElementById("polyAngleRows").innerHTML=p.angles.map((a,i)=>"<tr><td>"+String.fromCharCode(65+i)+"</td><td>"+(Number.isFinite(p.anglesB[i])?numFmt(p.anglesB[i],6)+"°":"—")+"</td><td>"+(Number.isFinite(p.anglesLB[i])?numFmt(p.anglesLB[i],6)+"°":"—")+"</td><td>"+numFmt(a,6)+"°</td><td>"+(p.type==="closed"?numFmt(angleCorrection*3600,3)+"″":"—")+"</td><td>"+numFmt(corrected[i],6)+"°</td><td>"+(i<p.n-1?degFmt(azimuths[i+1]):"—")+"</td></tr>").join("");
+  document.getElementById("polyAngleNote").textContent="Mode muka teropong: "+(p.face==="both"?"B + LB (rata-rata)":p.face)+". "+(p.type==="closed"?"Σ sudut rata-rata = "+numFmt(p.angles.reduce((a,b)=>a+b,0),6)+"°. Σ teoritis = "+numFmt(interior?(p.n-2)*180:(p.n+2)*180,6)+"°. fβ = Σ ukur − Σ teoritis = "+numFmt(angularMisclosure,6)+"°. Koreksi tiap sudut = −fβ/n = "+numFmt(angleCorrection,8)+"°." : "Tidak ada distribusi koreksi geometris sudut untuk jenis poligon ini.");
+  document.getElementById("polyCoordinateRows").innerHTML=coordinateRows.map((r,i)=>"<tr><td>"+r.side+"</td><td>"+(Number.isFinite(p.dB[i])?numFmt(p.dB[i],3):"—")+"</td><td>"+(Number.isFinite(p.dLB[i])?numFmt(p.dLB[i],3):"—")+"</td><td>"+numFmt(r.d,3)+"</td><td>"+degFmt(r.az)+"</td><td>"+numFmt(r.dx,4)+"</td><td>"+numFmt(r.dy,4)+"</td><td>"+numFmt(r.cx,4)+"</td><td>"+numFmt(r.cy,4)+"</td><td>"+numFmt(r.x,4)+"</td><td>"+numFmt(r.y,4)+"</td></tr>").join("");
   const methodName=method==="laprak"?"Metode Laprak":method==="bowditch"?"Bowditch (Compass Rule)":"Transit Rule";
   document.getElementById("polyCoordinateNote").textContent=!adjustable?"Poligon terbuka tanpa kontrol akhir: koordinat ditampilkan tanpa koreksi penutup.":(method==="transit"?"Transit Rule membagi fX menurut |ΔX|/Σ|ΔX| dan fY menurut |ΔY|/Σ|ΔY|.":"Koreksi X dan Y dibagi proporsional terhadap panjang sisi: kΔX = fX × Di/ΣD dan kΔY = fY × Di/ΣD.")+" Total jarak rata-rata = "+numFmt(totalD,3)+" m.";
   document.getElementById("polyConclusion").textContent="Metode terpilih: "+methodName+". Koordinat akhir = X "+numFmt(x,4)+" m; Y "+numFmt(y,4)+" m. "+(p.type==="closed"?"Koordinat kembali ke titik awal setelah koreksi koordinat.":p.type==="connected"?"Koordinat akhir disesuaikan terhadap koordinat kontrol akhir.":"Poligon terbuka belum memiliki pemeriksaan penutupan.");
   results.hidden=false;results.scrollIntoView({behavior:"smooth",block:"start"});
  }catch(e){error.textContent=e.message;}
 }
-polyType.addEventListener("change",buildPolyRows);polyAngleType.addEventListener("change",buildPolyRows);
+polyType.addEventListener("change",buildPolyRows);polyAngleType.addEventListener("change",buildPolyRows);polyFaceMode.addEventListener("change",buildPolyRows);
 document.getElementById("polyBuildRows").addEventListener("click",buildPolyRows);
 document.getElementById("polyCalculate").addEventListener("click",calculatePolygon);
 document.getElementById("polyReset").addEventListener("click",()=>{
- polyType.value="closed";polyAngleType.value="interior";polyMethod.value="laprak";polySides.value=5;
+ polyType.value="closed";polyAngleType.value="interior";polyMethod.value="laprak";polyFaceMode.value="both";polySides.value=5;
  ["polyStartX","polyStartY","polyStartAz","polyStadiaK","polyStadiaC","polyEndX","polyEndY"].forEach((id,i)=>document.getElementById(id).value=["1000","1000","0","100","0","1500","1500"][i]);
  document.getElementById("polyError").textContent="";document.getElementById("polyResults").hidden=true;buildPolyRows();
 });
