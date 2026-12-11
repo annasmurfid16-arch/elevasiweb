@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=0.10.0">
+  <link rel="stylesheet" href="style.css?v=0.11.0">
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body>
@@ -154,8 +154,8 @@
     </section>
 
     <section class="panel polygon-panel" id="polygon">
-      <div class="section-heading"><div><span class="step">05</span><div><h2>Perhitungan Poligon Theodolite</h2><p>Pilih bentuk poligon dan metode penyesuaian, lalu lihat proses hitungnya.</p></div></div><span class="pill pill-green">POLIGON</span></div>
-      <div class="method-intro"><strong>Alur perhitungan</strong><p>Masukkan data sudut, jarak, koordinat awal, dan azimut awal. DATUM menampilkan koreksi sudut (untuk poligon tertutup), azimut, komponen koordinat, koreksi koordinat, koordinat akhir, dan ketelitian linear.</p></div>
+      <div class="section-heading"><div><span class="step">05</span><div><h2>Perhitungan Poligon Theodolite</h2><p>Olah bacaan lapangan B/LB hingga koordinat akhir.</p></div></div><span class="pill pill-green">POLIGON</span></div>
+      <div class="method-intro"><strong>Alur pengolahan data lapangan</strong><p>Masukkan bacaan HA backsight dan foresight pada posisi B dan LB, serta bacaan rambu foresight BA–BT–BB. DATUM menghitung sudut B dan LB, merata-ratakannya, menghitung jarak optis, lalu melanjutkan ke koreksi sudut, azimut, komponen koordinat, dan koreksi koordinat.</p></div>
       <div class="polygon-config">
         <label>Jenis poligon<select id="polyType"><option value="closed">Poligon tertutup</option><option value="open">Poligon terbuka (tidak terikat)</option><option value="connected">Poligon terikat (awal–akhir diketahui)</option></select></label>
         <label>Jenis sudut<select id="polyAngleType"><option value="interior">Sudut dalam</option><option value="exterior">Sudut luar</option></select></label>
@@ -166,14 +166,20 @@
         <label>Koordinat X awal (m)<input id="polyStartX" type="number" step="0.001" value="1000"></label>
         <label>Koordinat Y awal (m)<input id="polyStartY" type="number" step="0.001" value="1000"></label>
         <label>Azimut awal (°)<input id="polyStartAz" type="number" step="0.000001" min="0" max="360" value="0"></label>
+        <label>Konstanta stadia K<input id="polyStadiaK" type="number" step="0.001" value="100"></label>
+        <label>Konstanta tambahan C (m)<input id="polyStadiaC" type="number" step="0.001" value="0"></label>
       </div>
       <div id="polyEndControls" class="polygon-coordinates" hidden>
         <label>Koordinat X akhir diketahui (m)<input id="polyEndX" type="number" step="0.001" value="1500"></label>
         <label>Koordinat Y akhir diketahui (m)<input id="polyEndY" type="number" step="0.001" value="1500"></label>
-        <p class="helper-note">Untuk poligon terikat, koreksi koordinat dihitung terhadap koordinat kontrol akhir. Sudut tidak disesuaikan terhadap azimut akhir pada versi ini.</p>
+        <p class="helper-note">Koreksi koordinat dihitung terhadap koordinat kontrol akhir. Azimut akhir belum menjadi syarat ikat dalam versi ini.</p>
       </div>
-      <div class="polygon-input-head"><div><h3>Data pengukuran</h3><p>Sudut dimasukkan dalam derajat desimal; jarak dalam meter.</p></div><button class="button button-light" id="polyBuildRows" type="button">Perbarui jumlah sisi</button></div>
-      <div class="table-wrap"><table class="result-table polygon-input-table"><thead><tr><th>Titik / stasiun</th><th>Sudut ukur (°)</th><th>Jarak sisi (m)</th></tr></thead><tbody id="polyInputRows"></tbody></table></div>
+      <div class="polygon-input-head"><div><h3>Data pengamatan B dan LB</h3><p>HA dalam derajat desimal. Bacaan rambu dalam meter. Reset HA dilakukan sekali pada backsight posisi B sesuai prosedur lapangan.</p></div><button class="button button-light" id="polyBuildRows" type="button">Perbarui jumlah sisi</button></div>
+      <div class="table-wrap"><table class="result-table polygon-input-table polygon-raw-table"><thead>
+        <tr><th rowspan="2">Stasiun</th><th colspan="2">HA Teropong Biasa (B) °</th><th colspan="2">HA Teropong Luar Biasa (LB) °</th><th colspan="3">Foresight B (m)</th><th colspan="3">Foresight LB (m)</th></tr>
+        <tr><th>BS</th><th>FS</th><th>FS</th><th>BS</th><th>BA</th><th>BT</th><th>BB</th><th>BA</th><th>BT</th><th>BB</th></tr>
+      </thead><tbody id="polyInputRows"></tbody></table></div>
+      <p class="helper-note">Sudut B = HA FS(B) − HA BS(B). Sudut LB = HA BS(LB) − HA FS(LB), dinormalisasi ke 0–360°. Sudut akhir = rata-rata sudut B dan LB. Jarak sisi = rata-rata jarak optis foresight B dan LB, dengan D = K × (BA − BB) + C. Nilai BT dipakai untuk pemeriksaan urutan BA ≥ BT ≥ BB.</p>
       <div class="action-row"><button class="button button-primary" id="polyCalculate" type="button">Hitung poligon <span>↗</span></button><button class="button button-quiet" id="polyReset" type="button">Reset</button></div>
       <p class="error" id="polyError" role="alert"></p>
       <div id="polyResults" hidden>
@@ -182,13 +188,13 @@
           <article class="metric"><span>Kesalahan penutup koordinat</span><strong id="polyLinearError">—</strong><small id="polyLinearParts">—</small></article>
           <article class="metric"><span>Ketelitian linear</span><strong id="polyPrecision">—</strong><small id="polyPrecisionNote">—</small></article>
         </div>
-        <div class="panel result-panel"><div class="section-heading compact"><div><h2>1. Koreksi sudut dan azimut</h2><p>Menunjukkan sudut ukur, koreksi, sudut terkoreksi, dan azimut tiap sisi.</p></div></div><div class="table-wrap"><table class="result-table"><thead><tr><th>Titik</th><th>Sudut ukur (°)</th><th>Koreksi (″)</th><th>Sudut terkoreksi (°)</th><th>Azimut sisi (°)</th></tr></thead><tbody id="polyAngleRows"></tbody></table></div><div class="method-note" id="polyAngleNote"></div></div>
-        <div class="panel result-panel"><div class="section-heading compact"><div><h2>2. Komponen koordinat dan koreksi</h2><p>Perhitungan ΔX, ΔY, koreksi tiap sisi, dan koordinat titik.</p></div></div><div class="table-wrap"><table class="result-table polygon-output-table"><thead><tr><th>Sisi</th><th>Jarak (m)</th><th>Azimut (°)</th><th>D sin Az / ΔX</th><th>D cos Az / ΔY</th><th>Koreksi X</th><th>Koreksi Y</th><th>X akhir</th><th>Y akhir</th></tr></thead><tbody id="polyCoordinateRows"></tbody></table></div><div class="method-note" id="polyCoordinateNote"></div></div>
+        <div class="panel result-panel"><div class="section-heading compact"><div><h2>1. Reduksi pengamatan dan koreksi sudut</h2><p>Perbandingan sudut hasil pembacaan dua posisi teropong.</p></div></div><div class="table-wrap"><table class="result-table polygon-output-table"><thead><tr><th>Stasiun</th><th>Sudut B (°)</th><th>Sudut LB (°)</th><th>Sudut rata-rata (°)</th><th>Koreksi (″)</th><th>Sudut terkoreksi (°)</th><th>Azimut sisi berikutnya (°)</th></tr></thead><tbody id="polyAngleRows"></tbody></table></div><div class="method-note" id="polyAngleNote"></div></div>
+        <div class="panel result-panel"><div class="section-heading compact"><div><h2>2. Jarak optis dan komponen koordinat</h2><p>Jarak foresight B/LB, ΔX, ΔY, koreksi, dan koordinat titik.</p></div></div><div class="table-wrap"><table class="result-table polygon-output-table"><thead><tr><th>Sisi</th><th>D B (m)</th><th>D LB (m)</th><th>D rata-rata (m)</th><th>Azimut (°)</th><th>ΔX</th><th>ΔY</th><th>Koreksi X</th><th>Koreksi Y</th><th>X akhir</th><th>Y akhir</th></tr></thead><tbody id="polyCoordinateRows"></tbody></table></div><div class="method-note" id="polyCoordinateNote"></div></div>
         <p class="disclaimer" id="polyConclusion"></p>
       </div>
     </section>
-    <footer>DATUM<span>.</span> <small>Precision starts with a reference. · Versi 0.10.0</small></footer>
+    <footer>DATUM<span>.</span> <small>Precision starts with a reference. · Versi 0.11.0</small></footer>
   </main>
-  <script src="script.js?v=0.10.0"></script>
+  <script src="script.js?v=0.11.0"></script>
 </body>
 </html>
