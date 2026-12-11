@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=0.12.0">
+  <link rel="stylesheet" href="style.css?v=0.13.0">
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body>
@@ -178,13 +178,24 @@
         <label>Koordinat Y akhir diketahui (m)<input id="polyEndY" type="number" step="0.001" value="1500"></label>
         <p class="helper-note">Koreksi koordinat dihitung terhadap koordinat kontrol akhir. Azimut akhir belum menjadi syarat ikat dalam versi ini.</p>
       </div>
-      <div class="polygon-input-head"><div><h3>Data pengamatan B dan LB</h3><p>HA dalam derajat desimal. Bacaan rambu dalam meter. Reset HA dilakukan pada backsight sesuai prosedur lapangan.</p></div><button class="button button-light" id="polyBuildRows" type="button">Perbarui jumlah sisi</button></div>
-      <div class="table-wrap"><table class="result-table polygon-input-table polygon-raw-table"><thead>
-        <tr><th rowspan="2">Stasiun</th><th colspan="2">HA Teropong Biasa (B) °</th><th colspan="2">HA Teropong Luar Biasa (LB) °</th><th colspan="3">Foresight B (m)</th><th colspan="3">Foresight LB (m)</th></tr>
-        <tr><th>BS</th><th>FS</th><th>FS</th><th>BS</th><th>BA</th><th>BT</th><th>BB</th><th>BA</th><th>BT</th><th>BB</th></tr>
-      </thead><tbody id="polyInputRows"></tbody></table></div>
-      <p class="helper-note">Sudut B/LB dihitung dari selisih HA foresight dan backsight sesuai muka terpilih. Pada mode B + LB, sudut dan jarak dirata-ratakan. Jarak optis D = K × (BA − BB) + C. Nilai BT dipakai untuk pemeriksaan BA ≥ BT ≥ BB.</p>
-      <div class="action-row"><button class="button button-primary" id="polyCalculate" type="button">Hitung poligon <span>↗</span></button><button class="button button-quiet" id="polyReset" type="button">Reset</button></div>
+      <div class="polygon-input-head"><div><h3>Input data pengamatan</h3><p>Masukkan data secara bertahap agar kolom sudut DMS tidak bercampur dengan bacaan zenit dan rambu.</p></div><button class="button button-light" id="polyBuildRows" type="button">Perbarui jumlah sisi</button></div>
+      <div class="polygon-tabs" role="tablist" aria-label="Tahap input poligon">
+        <button class="polygon-tab active" id="polyAngleTab" type="button" role="tab" aria-selected="true">01 · Data Sudut HA</button>
+        <button class="polygon-tab" id="polyVerticalTab" type="button" role="tab" aria-selected="false">02 · Data Zenit & Stadia</button>
+      </div>
+      <section class="polygon-input-page active" id="polyAnglePage">
+        <div class="method-intro"><strong>Tahap 1 — Data sudut horizontal</strong><p>Setiap stasiun memiliki empat pengamatan: backsight B, foresight B, foresight LB, dan backsight LB. Masukkan HA dalam derajat, menit, dan detik.</p></div>
+        <div class="table-wrap"><table class="result-table polygon-input-table polygon-angle-entry"><thead><tr><th>Stasiun</th><th>Pengamatan</th><th>Titik bidik</th><th>HA (°)</th><th>HA (′)</th><th>HA (″)</th></tr></thead><tbody id="polyAngleInputRows"></tbody></table></div>
+        <p class="helper-note">Untuk setiap stasiun, HA backsight dan foresight digunakan untuk memperoleh sudut horizontal pada masing-masing muka teropong. Pada poligon terbuka/terikat, stasiun terakhir tidak memerlukan sudut lanjutan.</p>
+        <div class="action-row"><button class="button button-primary" id="polyNextVertical" type="button">Lanjut ke Zenit & Stadia <span>↗</span></button></div>
+      </section>
+      <section class="polygon-input-page" id="polyVerticalPage" hidden>
+        <div class="method-intro"><strong>Tahap 2 — Data zenit dan stadia</strong><p>Masukkan bacaan untuk titik foresight setiap ruas. Zenit dan BA–BT–BB dipisahkan untuk muka B dan LB.</p></div>
+        <div class="table-wrap"><table class="result-table polygon-input-table polygon-vertical-entry"><thead><tr><th>Stasiun</th><th>Foresight</th><th>Zenit (°)</th><th>Zenit (′)</th><th>Zenit (″)</th><th>BA (m)</th><th>BT (m)</th><th>BB (m)</th></tr></thead><tbody id="polyVerticalInputRows"></tbody></table></div>
+        <p class="helper-note">Jarak stadia dihitung dari K × (BA − BB) + C. Data zenit disimpan terpisah untuk setiap muka teropong; perhitungan jarak horizontal akan menggunakan reduksi sudut zenit.</p>
+        <div class="action-row"><button class="button button-quiet" id="polyBackAngle" type="button">← Kembali ke Data Sudut</button><button class="button button-primary" id="polyCalculate" type="button">Hitung poligon <span>↗</span></button></div>
+      </section>
+      <div class="action-row polygon-reset-row"><button class="button button-quiet" id="polyReset" type="button">Reset seluruh input</button></div>
       <p class="error" id="polyError" role="alert"></p>
       <div id="polyResults" hidden>
         <div class="metrics polygon-metrics">
@@ -197,8 +208,8 @@
         <p class="disclaimer" id="polyConclusion"></p>
       </div>
     </section>
-    <footer>DATUM<span>.</span> <small>Precision starts with a reference. · Versi 0.12.0</small></footer>
+    <footer>DATUM<span>.</span> <small>Precision starts with a reference. · Versi 0.13.0</small></footer>
   </main>
-  <script src="script.js?v=0.12.0"></script>
+  <script src="script.js?v=0.13.0"></script>
 </body>
 </html>
