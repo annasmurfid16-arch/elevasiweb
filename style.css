@@ -67,3 +67,11 @@
 .polygon-angle-entry td:nth-child(4),.polygon-vertical-entry td:nth-child(3){min-width:210px}
 .polygon-angle-entry td:nth-child(4) input,.polygon-vertical-entry td:nth-child(3) input{display:inline-block;width:31%;min-width:0;margin:0 1% 0 0}
 .polygon-vertical-entry td:nth-child(n+4){min-width:88px}
+
+/* DATUM v0.14.2 — four raw vertical/stadia observations per station */
+.polygon-vertical-entry{min-width:800px}
+.polygon-vertical-entry td:nth-child(2){white-space:nowrap;font-weight:600}
+.polygon-vertical-entry td:nth-child(3){min-width:210px}
+.polygon-vertical-entry td:nth-child(3) input{display:inline-block;width:31%;min-width:0;margin:0 1% 0 0}
+.polygon-vertical-entry td:nth-child(n+4){min-width:88px}
+.polygon-vertical-entry tr:nth-child(4n+1) td{border-top:2px solid #dfe8e2}
