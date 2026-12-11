@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=0.16.0">
+  <link rel="stylesheet" href="style.css?v=0.17.0">
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body>
@@ -216,13 +216,13 @@
           <article class="metric"><span>Kesalahan penutup koordinat</span><strong id="polyLinearError">—</strong><small id="polyLinearParts">—</small></article>
           <article class="metric"><span>Ketelitian linear</span><strong id="polyPrecision">—</strong><small id="polyPrecisionNote">—</small></article>
         </div>
-        <div class="panel result-panel"><div class="section-heading compact"><div><h2>1. Reduksi pengamatan dan koreksi sudut</h2><p>Perbandingan sudut hasil pembacaan dua posisi teropong.</p></div></div><div class="table-wrap"><table class="result-table polygon-output-table"><thead><tr><th>Stasiun</th><th>Sudut B (°)</th><th>Sudut LB (°)</th><th>Sudut rata-rata (°)</th><th>Koreksi (″)</th><th>Sudut terkoreksi (°)</th><th>Azimut sisi berikutnya (°)</th></tr></thead><tbody id="polyAngleRows"></tbody></table></div><div class="method-note" id="polyAngleNote"></div></div>
+        <div class="panel result-panel"><div class="section-heading compact"><div><h2>1. Reduksi pengamatan dan koreksi sudut</h2><p>Perbandingan sudut hasil pembacaan dua posisi teropong.</p></div></div><div class="table-wrap"><table class="result-table polygon-output-table"><thead><tr><th>Titik</th><th>Sudut B (°)</th><th>Sudut LB (°)</th><th>Sudut ukuran β (°)</th><th>Koreksi K(β) (″)</th><th>Sudut terkoreksi β′ (°)</th><th>Azimut berikutnya (°)</th></tr></thead><tbody id="polyAngleRows"></tbody></table></div><div class="method-note" id="polyAngleNote"></div></div>
         <div class="panel result-panel"><div class="section-heading compact"><div><h2>2. Jarak optis dan komponen koordinat</h2><p>Jarak foresight B/LB, ΔX, ΔY, koreksi, dan koordinat titik.</p></div></div><div class="table-wrap"><table class="result-table polygon-output-table"><thead><tr><th>Sisi</th><th>D B (m)</th><th>D LB (m)</th><th>D rata-rata (m)</th><th>Azimut (°)</th><th>ΔX</th><th>ΔY</th><th>Koreksi X</th><th>Koreksi Y</th><th>X akhir</th><th>Y akhir</th></tr></thead><tbody id="polyCoordinateRows"></tbody></table></div><div class="method-note" id="polyCoordinateNote"></div></div>
         <div class="panel chart-panel"><div class="section-heading compact"><div><h2>3. Visualisasi lintasan poligon</h2><p>Sketsa berdasarkan koordinat hasil penyesuaian.</p></div></div><div id="polyPlot" class="polygon-plot"></div><div class="method-note" id="polySummary"></div></div><p class="disclaimer" id="polyConclusion"></p>
       </div>
     </section>
-    <footer>DATUM<span>.</span> <small>Precision starts with a reference. · Versi 0.16.0</small></footer>
+    <footer>DATUM<span>.</span> <small>Precision starts with a reference. · Versi 0.17.0</small></footer>
   </main>
-  <script src="script.js?v=0.16.0"></script>
+  <script src="script.js?v=0.17.0"></script>
 </body>
 </html>
