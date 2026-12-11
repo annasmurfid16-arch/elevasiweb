@@ -26,20 +26,30 @@ function read(t,name,k,c){
 }
 function projectData(){
  const ids=["startElevation","knownEnd","stadiaK","stadiaC"];
- return{format:"ElevasiWebProject",version:"0.7",savedAt:new Date().toISOString(),values:Object.fromEntries(ids.map(id=>[id,document.getElementById(id).value])),go:[...goRows.rows].map(r=>selectors.map(q=>r.querySelector(q).value)),back:[...returnRows.rows].map(r=>selectors.map(q=>r.querySelector(q).value))};
+ const polyConfigIds=["polyFaceMode","polyType","polyAngleType","polyMethod","polySides","polyStartX","polyStartY","polyStartAz","polyStadiaK","polyStadiaC","polyEndX","polyEndY"];
+ const captureRows=tbody=>[...tbody.rows].map(r=>({key:r.dataset.key,values:[...r.querySelectorAll("input")].map(x=>x.value)}));
+ return{format:"ElevasiWebProject",version:"0.8",savedAt:new Date().toISOString(),values:Object.fromEntries(ids.map(id=>[id,document.getElementById(id).value])),go:[...goRows.rows].map(r=>selectors.map(q=>r.querySelector(q).value)),back:[...returnRows.rows].map(r=>selectors.map(q=>r.querySelector(q).value)),polygon:{config:Object.fromEntries(polyConfigIds.map(id=>[id,document.getElementById(id).value])),angles:captureRows(polyAngleInputRows),vertical:captureRows(polyVerticalInputRows),activePage:document.getElementById("polyVerticalPage").hidden?"angle":"vertical"}};
 }
 function saveProject(){
  const blob=new Blob([JSON.stringify(projectData(),null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");
  a.href=url;a.download="datum-project-"+new Date().toISOString().slice(0,10)+".json";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
- document.getElementById("projectStatus").textContent="Project JSON berhasil diunduh. Simpan file ini di tempat aman.";
+ document.getElementById("projectStatus").textContent="Project DATUM (termasuk data poligon) berhasil diunduh. Simpan file ini di tempat aman.";
 }
 function loadProject(p){
  if(!p||p.format!=="ElevasiWebProject"||!p.values||!Array.isArray(p.go)||!Array.isArray(p.back))throw Error("File bukan Project DATUM yang valid.");
  ["startElevation","knownEnd","stadiaK","stadiaC"].forEach(id=>{if(p.values[id]!==undefined)document.getElementById(id).value=p.values[id];});
  goRows.innerHTML="";returnRows.innerHTML="";
  p.go.forEach(v=>addSetup(goRows,v));p.back.forEach(v=>addSetup(returnRows,v));updateDistances();
+ if(p.polygon){
+  const pc=p.polygon,config=pc.config||{};
+  Object.entries(config).forEach(([id,value])=>{const el=document.getElementById(id);if(el)el.value=value;});
+  buildPolyRows();
+  const restore=(tbody,saved)=>{(saved||[]).forEach(item=>{const row=[...tbody.rows].find(r=>r.dataset.key===item.key);if(row)row.querySelectorAll("input").forEach((el,i)=>el.value=item.values[i]??"");});};
+  restore(polyAngleInputRows,pc.angles);restore(polyVerticalInputRows,pc.vertical);setPolygonPage(pc.activePage==="vertical"?"vertical":"angle");
+  document.getElementById("polyError").textContent="";document.getElementById("polyResults").hidden=true;
+ }
  document.getElementById("results").hidden=true;if(reportChart){reportChart.destroy();reportChart=null;}if(propChart){propChart.destroy();propChart=null;}
- const msg=p.go.length===7&&p.back.length===7?"Project berhasil dibuka: 7 ruas pergi dan 7 ruas pulang.": "Project dibuka. Periksa jumlah ruas: versi DATUM ini memerlukan tepat 7 ruas pergi dan 7 ruas pulang; file ini berisi "+p.go.length+" dan "+p.back.length+".";
+ const msg=(p.polygon?"Project DATUM berhasil dibuka, termasuk data poligon. ":"Project waterpass berhasil dibuka. ")+(p.go.length===7&&p.back.length===7?"7 ruas pergi dan 7 ruas pulang.":"Jumlah ruas pergi/pulang: "+p.go.length+"/"+p.back.length+".");
  document.getElementById("projectStatus").textContent=msg;
 }
 function calculate(){
@@ -122,6 +132,8 @@ document.getElementById("addReturn").addEventListener("click",()=>addSetup(retur
 document.getElementById("calculate").addEventListener("click",calculate);
 ["stadiaK","stadiaC"].forEach(id=>document.getElementById(id).addEventListener("input",updateDistances));
 document.getElementById("saveProject").addEventListener("click",saveProject);
+document.getElementById("savePolygonProject").addEventListener("click",saveProject);
+document.getElementById("loadPolygonProject").addEventListener("click",()=>document.getElementById("projectFile").click());
 document.getElementById("loadProject").addEventListener("click",()=>document.getElementById("projectFile").click());
 document.getElementById("projectFile").addEventListener("change",async e=>{const f=e.target.files[0];if(!f)return;try{loadProject(JSON.parse(await f.text()));}catch(err){document.getElementById("projectStatus").textContent=err.message;}e.target.value="";});
 document.getElementById("reset").addEventListener("click",()=>{
