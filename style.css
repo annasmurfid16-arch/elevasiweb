@@ -41,3 +41,19 @@
 #levelMode{display:block;width:100%;margin-top:8px;border:1px solid var(--line);border-radius:8px;padding:11px 12px;color:var(--ink);font:500 13px "DM Sans";background:#fcfdfc}
 #returnBlock[hidden]{display:none!important}
 #knownEnd:disabled{background:#f1f3f1;color:#9aa49e}
+
+/* DATUM v0.13.0 — staged polygon input */
+.polygon-tabs{display:flex;gap:8px;padding:6px;background:#edf2ee;border-radius:11px;width:max-content;max-width:100%;margin:0 0 15px}
+.polygon-tab{border:0;background:transparent;color:#68776f;border-radius:8px;padding:11px 16px;font:700 12px "DM Sans";cursor:pointer}
+.polygon-tab.active{background:#fff;color:var(--green);box-shadow:0 2px 8px #20382b12}
+.polygon-input-page[hidden]{display:none!important}.polygon-input-page{display:none}.polygon-input-page.active{display:block}
+.polygon-angle-entry,.polygon-vertical-entry{min-width:760px}
+.polygon-angle-entry input,.polygon-vertical-entry input{width:100%;min-width:65px;border:1px solid var(--line);border-radius:7px;padding:9px 6px;font:500 12px "DM Sans";text-align:center}
+.polygon-angle-entry td:nth-child(2),.polygon-angle-entry td:nth-child(3),.polygon-vertical-entry td:nth-child(2){white-space:nowrap;font-weight:600}
+.polygon-angle-entry td:nth-child(4),.polygon-vertical-entry td:nth-child(3){min-width:210px}
+.polygon-angle-entry td:nth-child(4) input,.polygon-vertical-entry td:nth-child(3) input{display:inline-block;width:31%;margin-right:2%}
+.polygon-vertical-entry td:nth-child(n+4){min-width:88px}
+.polygon-input-page .action-row{margin-top:17px}
+.polygon-reset-row{border-top:0;padding-top:0;margin-top:0;justify-content:flex-end}
+.polygon-angle-entry tr:nth-child(4n+1) td,.polygon-vertical-entry tr:nth-child(2n+1) td{border-top:2px solid #dfe8e2}
+@media(max-width:700px){.polygon-tabs{width:100%}.polygon-tab{flex:1;padding:10px 7px;font-size:10px}}
