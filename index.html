@@ -8,13 +8,13 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=0.9.2">
+  <link rel="stylesheet" href="style.css?v=0.9.3">
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body>
   <header class="topbar">
     <a class="brand" href="#"><span class="brand-mark">D</span><span>DATUM<span class="brand-dot">.</span></span></a>
-    <nav class="top-nav"><a href="#pengukuran">Waterpass</a><a href="#ujiKolimasi">Uji Kolimasi</a></nav><span class="top-note">GEODESY TOOLKIT <i></i> WATERPASS</span>
+    <nav class="top-nav"><a href="#pengukuran">Waterpass</a><a href="#ujiKolimasi">Uji Kolimasi</a><a href="#theodolite">Theodolite</a></nav><span class="top-note">GEODESY TOOLKIT <i></i> SURVEY</span>
   </header>
   <main class="container">
     <section class="intro">
@@ -121,8 +121,39 @@
         <p class="collimation-conclusion" id="collimationConclusion"></p>
       </div>
     </section>
-    <footer>DATUM<span>.</span> <small>Precision starts with a reference. · Versi 0.9.2</small></footer>
+
+    <section class="panel theodolite-panel" id="theodolite">
+      <div class="section-heading">
+        <div><span class="step">04</span><div><h2>Pengujian Theodolite</h2><p>Uji garis kolimasi horizontal dan uji indeks vertikal berdasarkan laporan praktikum.</p></div></div>
+        <span class="pill pill-green">THEODOLITE</span>
+      </div>
+      <div class="method-intro"><strong>Acuan metode laporan praktikum</strong><p>Masukkan sudut teropong biasa (B) dan luar biasa (LB) dalam derajat, menit, dan detik. DATUM menghitung nilai kesalahan dalam detik busur dan membandingkannya dengan toleransi 10″ dari laporan.</p></div>
+      <div class="theodolite-submodule">
+        <div class="theodolite-subhead"><div><h3>1. Uji Garis Kolimasi</h3><p>Memeriksa kesalahan garis bidik pada bidang horizontal.</p></div><span class="pill">TOLERANSI 10″</span></div>
+        <div class="angle-pair">
+          <div class="angle-card"><h4>Teropong Biasa (B)</h4><div class="dms-inputs"><label>Derajat<input id="colBdeg" type="number" min="0" max="360" value="211"></label><label>Menit<input id="colBmin" type="number" min="0" max="59" value="14"></label><label>Detik<input id="colBsec" type="number" min="0" max="59.999" step="0.001" value="10"></label></div></div>
+          <div class="angle-card"><h4>Teropong Luar Biasa (LB)</h4><div class="dms-inputs"><label>Derajat<input id="colLBdeg" type="number" min="0" max="360" value="31"></label><label>Menit<input id="colLBmin" type="number" min="0" max="59" value="14"></label><label>Detik<input id="colLBsec" type="number" min="0" max="59.999" step="0.001" value="0"></label></div></div>
+        </div>
+        <div class="tolerance-row"><label>Toleransi (detik busur)<input id="colTolerance" type="number" min="0" step="0.1" value="10"></label><span>Nilai awal mengikuti laporan praktikum.</span></div>
+        <div class="action-row"><button class="button button-primary" id="calcTheodoliteCollimation" type="button">Hitung uji kolimasi <span>↗</span></button><button class="button button-quiet" id="resetTheodoliteCollimation" type="button">Reset</button></div>
+        <p class="error" id="theodoliteCollimationError" role="alert"></p>
+        <div class="theodolite-result" id="theodoliteCollimationResult" hidden><div class="theodolite-result-top"><div><span>NILAI KESALAHAN β</span><strong id="theodoliteBeta">—</strong><small id="theodoliteBetaSeconds">—</small></div><span class="collimation-status" id="theodoliteCollimationStatus">—</span></div><div class="collimation-formula" id="theodoliteCollimationFormula"></div><p class="collimation-conclusion" id="theodoliteCollimationConclusion"></p></div>
+      </div>
+      <div class="theodolite-submodule">
+        <div class="theodolite-subhead"><div><h3>2. Uji Indeks Vertikal</h3><p>Memeriksa kesalahan indeks pada pembacaan lingkaran vertikal.</p></div><span class="pill">TOLERANSI 10″</span></div>
+        <div class="angle-pair">
+          <div class="angle-card"><h4>Teropong Biasa (B)</h4><div class="dms-inputs"><label>Derajat<input id="idxBdeg" type="number" min="0" max="360" value="90"></label><label>Menit<input id="idxBmin" type="number" min="0" max="59" value="0"></label><label>Detik<input id="idxBsec" type="number" min="0" max="59.999" step="0.001" value="0"></label></div></div>
+          <div class="angle-card"><h4>Teropong Luar Biasa (LB)</h4><div class="dms-inputs"><label>Derajat<input id="idxLBdeg" type="number" min="0" max="360" value="270"></label><label>Menit<input id="idxLBmin" type="number" min="0" max="59" value="0"></label><label>Detik<input id="idxLBsec" type="number" min="0" max="59.999" step="0.001" value="0"></label></div></div>
+        </div>
+        <div class="tolerance-row"><label>Toleransi (detik busur)<input id="idxTolerance" type="number" min="0" step="0.1" value="10"></label><span>Nilai awal mengikuti laporan praktikum.</span></div>
+        <div class="action-row"><button class="button button-primary" id="calcVerticalIndex" type="button">Hitung indeks vertikal <span>↗</span></button><button class="button button-quiet" id="resetVerticalIndex" type="button">Reset</button></div>
+        <p class="error" id="verticalIndexError" role="alert"></p>
+        <div class="theodolite-result" id="verticalIndexResult" hidden><div class="theodolite-result-top"><div><span>NILAI KESALAHAN p</span><strong id="verticalIndexValue">—</strong><small id="verticalIndexSeconds">—</small></div><span class="collimation-status" id="verticalIndexStatus">—</span></div><div class="collimation-formula" id="verticalIndexFormula"></div><p class="collimation-conclusion" id="verticalIndexConclusion"></p></div>
+      </div>
+      <p class="disclaimer">Hasil ini merupakan perhitungan pemeriksaan berdasarkan rumus laporan praktikum, bukan pengganti prosedur penyetelan mekanis atau sertifikat kalibrasi alat. Tanda kesalahan dipertahankan; pemeriksaan toleransi menggunakan nilai absolut.</p>
+    </section>
+    <footer>DATUM<span>.</span> <small>Precision starts with a reference. · Versi 0.9.3</small></footer>
   </main>
-  <script src="script.js?v=0.9.2"></script>
+  <script src="script.js?v=0.9.3"></script>
 </body>
 </html>
