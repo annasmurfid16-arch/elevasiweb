@@ -8,13 +8,13 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=0.9">
+  <link rel="stylesheet" href="style.css?v=0.9.2">
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body>
   <header class="topbar">
     <a class="brand" href="#"><span class="brand-mark">D</span><span>DATUM<span class="brand-dot">.</span></span></a>
-    <span class="top-note">GEODESY TOOLKIT <i></i> WATERPASS</span>
+    <nav class="top-nav"><a href="#pengukuran">Waterpass</a><a href="#ujiKolimasi">Uji Kolimasi</a></nav><span class="top-note">GEODESY TOOLKIT <i></i> WATERPASS</span>
   </header>
   <main class="container">
     <section class="intro">
@@ -22,7 +22,7 @@
       <h1>Presisi dimulai<br><em>dari sebuah datum.</em></h1>
       <p>GEODESY SURVEY TOOLKIT · DIGITAL LEVELING · SURVEY COMPUTATION</p>
     </section>
-    <section class="panel setup-panel">
+    <section class="panel setup-panel" id="pengukuran">
       <div class="section-heading">
         <div><span class="step">01</span><div><h2>Data pengukuran</h2><p>Masukkan elevasi, bacaan rambu, dan konstanta stadia.</p></div></div>
         <span class="pill">INPUT DATA</span>
@@ -61,8 +61,68 @@
       <div class="panel result-panel"><div class="section-heading compact"><div><h2>Rincian koreksi — metode proporsional</h2><p>Koreksi mengikuti proporsi jarak kumulatif.</p></div></div><div class="table-wrap"><table class="result-table"><thead><tr><th>Ruas</th><th>ΔH rata-rata (m)</th><th>Jarak rata-rata (m)</th><th>Koreksi kumulatif (m)</th><th>ΔH definitif (m)</th><th>Elevasi (m)</th></tr></thead><tbody id="propRows"></tbody></table></div><div class="method-note" id="propNote"></div></div>
       <div class="panel chart-panel"><div class="section-heading compact"><div><h2>Long Section — metode proporsional</h2><p>Profil elevasi menggunakan STA dari jarak rata-rata pergi-pulang.</p></div></div><div class="chart-wrap long-section-wrap"><canvas id="propChart"></canvas></div><div class="table-wrap"><table class="result-table"><thead><tr><th>Nama titik</th><th>Elevasi (m)</th><th>Jarak ruas (m)</th><th>STA (m)</th><th>ΔH definitif (m)</th><th>Kemiringan (%)</th></tr></thead><tbody id="propProfileRows"></tbody></table></div></div></section>
       <p class="disclaimer">Kedua metode memakai data bacaan dan rata-rata beda tinggi yang sama. Perbedaan hasil berasal dari cara menentukan jarak ruas dan mendistribusikan koreksi. Periksa kembali metode yang diwajibkan dosen/asisten.</p></section>
-    <footer>DATUM<span>.</span> <small>Precision starts with a reference. · Versi 0.9.1</small></footer>
+
+    <section class="panel collimation-panel" id="ujiKolimasi">
+      <div class="section-heading">
+        <div><span class="step">03</span><div><h2>Uji Kolimasi Waterpass</h2><p>Hitung kesalahan garis bidik menggunakan dua posisi alat sesuai metode laporan praktikum.</p></div></div>
+        <span class="pill pill-green">UJI INSTRUMEN</span>
+      </div>
+      <div class="collimation-intro">
+        <strong>Metode dua posisi alat</strong>
+        <p>Masukkan bacaan rambu belakang dan muka pada posisi 1 dan posisi 2. Jarak optis dihitung dari D = 100 × (BA − BB), sedangkan beda tinggi dihitung dari Δh = BT belakang − BT muka.</p>
+      </div>
+      <div class="collimation-grid">
+        <article class="collimation-position">
+          <h3>Posisi alat 1</h3>
+          <p>Masukkan bacaan pada rambu belakang dan muka.</p>
+          <div class="collimation-inputs">
+            <div class="collimation-side"><h4>Rambu belakang</h4>
+              <label>Benang atas (BA)<input id="c1baB" type="number" step="0.001" placeholder="Contoh: 1.425"></label>
+              <label>Benang tengah (BT)<input id="c1btB" type="number" step="0.001" placeholder="Contoh: 1.327"></label>
+              <label>Benang bawah (BB)<input id="c1bbB" type="number" step="0.001" placeholder="Contoh: 1.229"></label>
+            </div>
+            <div class="collimation-side"><h4>Rambu muka</h4>
+              <label>Benang atas (BA)<input id="c1baM" type="number" step="0.001" placeholder="Contoh: 1.205"></label>
+              <label>Benang tengah (BT)<input id="c1btM" type="number" step="0.001" placeholder="Contoh: 1.105"></label>
+              <label>Benang bawah (BB)<input id="c1bbM" type="number" step="0.001" placeholder="Contoh: 1.005"></label>
+            </div>
+          </div>
+        </article>
+        <article class="collimation-position">
+          <h3>Posisi alat 2</h3>
+          <p>Masukkan bacaan pada rambu belakang dan muka.</p>
+          <div class="collimation-inputs">
+            <div class="collimation-side"><h4>Rambu belakang</h4>
+              <label>Benang atas (BA)<input id="c2baB" type="number" step="0.001" placeholder="Contoh: 1.638"></label>
+              <label>Benang tengah (BT)<input id="c2btB" type="number" step="0.001" placeholder="Contoh: 1.538"></label>
+              <label>Benang bawah (BB)<input id="c2bbB" type="number" step="0.001" placeholder="Contoh: 1.438"></label>
+            </div>
+            <div class="collimation-side"><h4>Rambu muka</h4>
+              <label>Benang atas (BA)<input id="c2baM" type="number" step="0.001" placeholder="Contoh: 1.413"></label>
+              <label>Benang tengah (BT)<input id="c2btM" type="number" step="0.001" placeholder="Contoh: 1.313"></label>
+              <label>Benang bawah (BB)<input id="c2bbM" type="number" step="0.001" placeholder="Contoh: 1.213"></label>
+            </div>
+          </div>
+        </article>
+      </div>
+      <div class="collimation-tolerance">
+        <label>Batas toleransi absolut (m/m)<input id="collimationTolerance" type="number" step="0.0001" min="0" value="0.002"></label>
+        <span>Default ±0,002 m/m mengikuti kriteria pada laporan praktikum.</span>
+      </div>
+      <div class="action-row">
+        <button class="button button-primary" id="calculateCollimation" type="button">Hitung uji kolimasi <span>↗</span></button>
+        <button class="button button-quiet" id="resetCollimation" type="button">Reset</button>
+      </div>
+      <p class="error" id="collimationError" role="alert"></p>
+      <div id="collimationResults" class="collimation-results" hidden>
+        <div class="collimation-result-head"><div><span>HASIL UJI KOLIMASI</span><strong id="collimationValue">—</strong><small id="collimationUnit">m/m</small></div><span id="collimationStatus" class="collimation-status">—</span></div>
+        <div class="table-wrap"><table class="result-table collimation-result-table"><thead><tr><th>Parameter</th><th>Posisi 1</th><th>Posisi 2</th></tr></thead><tbody id="collimationBreakdown"></tbody></table></div>
+        <div class="collimation-formula" id="collimationFormula"></div>
+        <p class="collimation-conclusion" id="collimationConclusion"></p>
+      </div>
+    </section>
+    <footer>DATUM<span>.</span> <small>Precision starts with a reference. · Versi 0.9.2</small></footer>
   </main>
-  <script src="script.js?v=0.9.1"></script>
+  <script src="script.js?v=0.9.2"></script>
 </body>
 </html>
