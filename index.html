@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=0.14.2">
+  <link rel="stylesheet" href="style.css?v=0.15.0">
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body>
@@ -164,14 +164,26 @@
         <label>Jenis poligon<select id="polyType"><option value="closed">Poligon tertutup</option><option value="open">Poligon terbuka (tidak terikat)</option><option value="connected">Poligon terikat (awal–akhir diketahui)</option></select></label>
         <label>Jenis sudut<select id="polyAngleType"><option value="interior">Sudut dalam</option><option value="exterior">Sudut luar</option></select></label>
         <label>Metode penyesuaian<select id="polyMethod"><option value="laprak">Metode Laprak</option><option value="bowditch">Bowditch (Compass Rule)</option><option value="transit">Transit Rule</option></select></label>
-        <label>Jumlah sisi<input id="polySides" type="number" min="3" max="30" step="1" value="5"></label>
+        <label>Jumlah sisi<input id="polySides" type="number" min="3" max="30" step="1" value="7"></label>
       </div>
+      <div class="method-intro"><strong>Koordinat titik kontrol</strong><p>BM referensi hanya menentukan azimut awal. BM U adalah titik awal sekaligus titik akhir poligon; BM referensi tidak menjadi sisi poligon.</p></div>
       <div class="polygon-coordinates">
-        <label>Koordinat X awal (m)<input id="polyStartX" type="number" step="0.001" value="1000"></label>
-        <label>Koordinat Y awal (m)<input id="polyStartY" type="number" step="0.001" value="1000"></label>
-        <label>Azimut awal (°)<input id="polyStartAz" type="number" step="0.000001" min="0" max="360" value="0"></label>
+        <label>X BM referensi / BM ekor (m)<input id="polyRefX" type="number" step="0.001" placeholder="Koordinat X BM GD28"></label>
+        <label>Y BM referensi / BM ekor (m)<input id="polyRefY" type="number" step="0.001" placeholder="Koordinat Y BM GD28"></label>
+        <label>X BM U / BM awal-akhir (m)<input id="polyStartX" type="number" step="0.001" placeholder="Koordinat X BM U"></label>
+        <label>Y BM U / BM awal-akhir (m)<input id="polyStartY" type="number" step="0.001" placeholder="Koordinat Y BM U"></label>
         <label>Konstanta stadia K<input id="polyStadiaK" type="number" step="0.001" value="100"></label>
         <label>Konstanta tambahan C (m)<input id="polyStadiaC" type="number" step="0.001" value="0"></label>
+      </div>
+      <div class="polygon-coordinates">
+        <label>Arah lintasan<select id="polyTraverseDirection"><option value="clockwise">Searah jarum jam</option><option value="counterclockwise">Berlawanan jarum jam</option></select></label>
+      </div>
+      <div class="polygon-initial-orientation">
+        <h3>Orientasi awal di BM U</h3><p>Alat di BM U: BS ke BM referensi, lalu FS ke P1. Masukkan HA FS pada muka B dan LB (BS disetel 0°).</p>
+        <div class="angle-pair">
+          <div class="angle-card"><h4>HA awal · Teropong B</h4><div id="polyInitialHaB" class="dms-inputs"><label>°<input type="number" min="0" max="360" step="1" class="poly-initial-b-deg" placeholder="0"></label><label>′<input type="number" min="0" max="59" step="1" class="poly-initial-b-min" placeholder="0"></label><label>″<input type="number" min="0" max="59.999" step="0.001" class="poly-initial-b-sec" placeholder="0"></label></div></div>
+          <div class="angle-card"><h4>HA awal · Teropong LB</h4><div id="polyInitialHaLB" class="dms-inputs"><label>°<input type="number" min="0" max="360" step="1" class="poly-initial-lb-deg" placeholder="0"></label><label>′<input type="number" min="0" max="59" step="1" class="poly-initial-lb-min" placeholder="0"></label><label>″<input type="number" min="0" max="59.999" step="0.001" class="poly-initial-lb-sec" placeholder="0"></label></div></div>
+        </div>
       </div>
       <div id="polyEndControls" class="polygon-coordinates" hidden>
         <label>Koordinat X akhir diketahui (m)<input id="polyEndX" type="number" step="0.001" value="1500"></label>
@@ -184,13 +196,13 @@
         <button class="polygon-tab" id="polyVerticalTab" type="button" role="tab" aria-selected="false">02 · Data Zenit & Stadia</button>
       </div>
       <section class="polygon-input-page active" id="polyAnglePage">
-        <div class="method-intro"><strong>Tahap 1 — Data sudut horizontal</strong><p>Setiap stasiun memiliki empat pengamatan: backsight B, foresight B, foresight LB, dan backsight LB. Masukkan HA dalam derajat, menit, dan detik.</p></div>
+        <div class="method-intro"><strong>Tahap 1 — Data sudut horizontal</strong><p>Pada BM U, masukkan sudut penutup dengan BS P6 dan FS P1. Pada P1–P6, BS mengarah ke titik sebelumnya dan FS ke titik berikutnya (P6 membidik BM U).</p></div>
         <div class="table-wrap"><table class="result-table polygon-input-table polygon-angle-entry"><thead><tr><th>Stasiun</th><th>Pengamatan</th><th>Titik bidik</th><th>HA (° ′ ″)</th></tr></thead><tbody id="polyAngleInputRows"></tbody></table></div>
-        <p class="helper-note">Untuk setiap stasiun, HA backsight dan foresight digunakan untuk memperoleh sudut horizontal pada masing-masing muka teropong. Pada poligon terbuka/terikat, stasiun terakhir tidak memerlukan sudut lanjutan.</p>
+        <p class="helper-note">Baris BM U adalah sudut penutup (BS P6 → FS P1), bukan orientasi awal. Orientasi awal dihitung terpisah dari koordinat BM referensi dan HA awal BM U.</p>
         <div class="action-row"><button class="button button-primary" id="polyNextVertical" type="button">Lanjut ke Zenit & Stadia <span>↗</span></button></div>
       </section>
       <section class="polygon-input-page" id="polyVerticalPage" hidden>
-        <div class="method-intro"><strong>Tahap 2 — Data zenit dan stadia</strong><p>Masukkan empat pengamatan pada setiap stasiun: BS B, FS B, FS LB, dan BS LB. Setiap pengamatan memiliki bacaan zenit serta BA–BT–BB.</p></div>
+        <div class="method-intro"><strong>Tahap 2 — Data zenit dan stadia</strong><p>Masukkan empat pengamatan pada setiap stasiun: BS B, FS B, FS LB, dan BS LB. Setiap pengamatan memiliki bacaan zenit serta BA–BT–BB. Untuk jarak sisi, gunakan FS di BM U, P1, P2, P3, P4, P5, dan P6.</p></div>
         <div class="table-wrap"><table class="result-table polygon-input-table polygon-vertical-entry"><thead><tr><th>Stasiun</th><th>Pengamatan</th><th>Zenit (° ′ ″)</th><th>BA (m)</th><th>BT (m)</th><th>BB (m)</th></tr></thead><tbody id="polyVerticalInputRows"></tbody></table></div>
         <p class="helper-note">Data BS dan FS pada muka B maupun LB disimpan lengkap. Jarak sisi poligon dihitung dari bacaan stadia foresight (FS); data backsight (BS) tetap dicatat sebagai data pengamatan mentah.</p>
         <div class="action-row"><button class="button button-quiet" id="polyBackAngle" type="button">← Kembali ke Data Sudut</button><button class="button button-primary" id="polyCalculate" type="button">Hitung poligon <span>↗</span></button></div>
@@ -206,11 +218,11 @@
         </div>
         <div class="panel result-panel"><div class="section-heading compact"><div><h2>1. Reduksi pengamatan dan koreksi sudut</h2><p>Perbandingan sudut hasil pembacaan dua posisi teropong.</p></div></div><div class="table-wrap"><table class="result-table polygon-output-table"><thead><tr><th>Stasiun</th><th>Sudut B (°)</th><th>Sudut LB (°)</th><th>Sudut rata-rata (°)</th><th>Koreksi (″)</th><th>Sudut terkoreksi (°)</th><th>Azimut sisi berikutnya (°)</th></tr></thead><tbody id="polyAngleRows"></tbody></table></div><div class="method-note" id="polyAngleNote"></div></div>
         <div class="panel result-panel"><div class="section-heading compact"><div><h2>2. Jarak optis dan komponen koordinat</h2><p>Jarak foresight B/LB, ΔX, ΔY, koreksi, dan koordinat titik.</p></div></div><div class="table-wrap"><table class="result-table polygon-output-table"><thead><tr><th>Sisi</th><th>D B (m)</th><th>D LB (m)</th><th>D rata-rata (m)</th><th>Azimut (°)</th><th>ΔX</th><th>ΔY</th><th>Koreksi X</th><th>Koreksi Y</th><th>X akhir</th><th>Y akhir</th></tr></thead><tbody id="polyCoordinateRows"></tbody></table></div><div class="method-note" id="polyCoordinateNote"></div></div>
-        <p class="disclaimer" id="polyConclusion"></p>
+        <div class="panel chart-panel"><div class="section-heading compact"><div><h2>3. Visualisasi lintasan poligon</h2><p>Sketsa berdasarkan koordinat hasil penyesuaian.</p></div></div><div id="polyPlot" class="polygon-plot"></div><div class="method-note" id="polySummary"></div></div><p class="disclaimer" id="polyConclusion"></p>
       </div>
     </section>
-    <footer>DATUM<span>.</span> <small>Precision starts with a reference. · Versi 0.14.2</small></footer>
+    <footer>DATUM<span>.</span> <small>Precision starts with a reference. · Versi 0.15.0</small></footer>
   </main>
-  <script src="script.js?v=0.14.2"></script>
+  <script src="script.js?v=0.15.0"></script>
 </body>
 </html>
