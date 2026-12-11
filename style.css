@@ -78,3 +78,6 @@
 
 /* DATUM v0.15.0 — BM reference orientation and polygon plot */
 .polygon-initial-orientation{border:1px solid var(--line);border-radius:12px;padding:17px;margin:16px 0}.polygon-initial-orientation h3{font:700 14px Manrope;margin:0 0 5px}.polygon-initial-orientation>p{font-size:11px;color:var(--muted);margin:0 0 14px;line-height:1.6}.polygon-plot{min-height:260px;display:grid;place-items:center;background:#fbfdfb;border:1px solid var(--line);border-radius:10px;overflow:hidden}.polygon-plot svg{width:min(100%,620px);height:auto}.polygon-plot text{font-family:"DM Sans",sans-serif;font-weight:700}.polygon-panel .polygon-coordinates label{min-width:0}
+
+/* DATUM v0.18.0 — polygon distance entry */
+.polygon-distance-entry{min-width:560px}.polygon-distance-entry select,.polygon-distance-entry input{width:100%;min-width:130px;border:1px solid var(--line);border-radius:7px;padding:9px 8px;background:#fff;color:var(--ink);font:500 12px "DM Sans"}.polygon-distance-entry input:disabled{background:#f1f3f1;color:#9aa49e}.polygon-distance-entry td:first-child{white-space:nowrap}
