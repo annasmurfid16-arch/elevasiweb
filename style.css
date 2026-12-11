@@ -36,3 +36,8 @@
 
 /* DATUM v0.11.0 — raw B/LB observation table */
 .polygon-raw-table{min-width:1180px}.polygon-raw-table input{min-width:86px}.polygon-raw-table th{text-align:center;background:#f4f7f5}.polygon-raw-table td:first-child{text-align:center}
+
+/* DATUM v0.12.0 — flexible leveling and telescope-face modes */
+#levelMode{display:block;width:100%;margin-top:8px;border:1px solid var(--line);border-radius:8px;padding:11px 12px;color:var(--ink);font:500 13px "DM Sans";background:#fcfdfc}
+#returnBlock[hidden]{display:none!important}
+#knownEnd:disabled{background:#f1f3f1;color:#9aa49e}
