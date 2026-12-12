@@ -451,3 +451,22 @@ document.getElementById("polyReset").addEventListener("click",()=>{
  document.getElementById("polyError").textContent="";document.getElementById("polyResults").hidden=true;buildPolyRows();setPolygonPage("angle");
 });
 buildPolyRows();setPolygonPage("angle");
+
+/* DATUM v0.19.0 — multi-page module navigation */
+(function(){
+ const views=[...document.querySelectorAll("[data-view]")];
+ const links=[...document.querySelectorAll("[data-page]")];
+ function showPage(page,updateHash=true){
+  if(!views.some(v=>v.dataset.view===page))page="dashboard";
+  views.forEach(v=>{const active=v.dataset.view===page;v.classList.toggle("active",active);v.hidden=!active;});
+  document.querySelectorAll(".side-link").forEach(v=>v.classList.toggle("active",v.dataset.page===page));
+  if(updateHash)history.replaceState(null,"",page==="dashboard"?"#dashboard":"#"+page);
+  window.scrollTo({top:0,behavior:"auto"});
+  if(page==="waterpass"&&typeof reportChart!=="undefined"&&reportChart)reportChart.resize();
+  if(page==="waterpass"&&typeof propChart!=="undefined"&&propChart)propChart.resize();
+ }
+ links.forEach(v=>v.addEventListener("click",()=>showPage(v.dataset.page)));
+ const initial=["#waterpass","#theodolite"].includes(location.hash)?location.hash.slice(1):"dashboard";
+ showPage(initial,false);
+ window.addEventListener("hashchange",()=>showPage(location.hash.slice(1),false));
+})();
