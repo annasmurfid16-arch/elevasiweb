@@ -8,20 +8,24 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=0.18.2">
+  <link rel="stylesheet" href="style.css?v=0.19.0">
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body>
   <header class="topbar">
     <a class="brand" href="#"><span class="brand-mark">D</span><span>DATUM<span class="brand-dot">.</span></span></a>
-    <nav class="top-nav"><a href="#ujiKolimasi">Uji Kolimasi</a><a href="#pengukuran">Waterpass</a><a href="#theodolite">Theodolite</a><a href="#polygon">Poligon</a></nav><span class="top-note">GEODESY TOOLKIT <i></i> SURVEY</span>
+    <span class="top-note">GEODESY TOOLKIT <i></i> SURVEY</span>
   </header>
-  <main class="container">
+  <div class="app-shell"><aside class="sidebar" aria-label="Navigasi utama"><div class="sidebar-label">WORKSPACE</div><button class="side-link active" type="button" data-page="dashboard"><span class="side-icon">⌂</span>Dashboard</button><div class="sidebar-label side-section-label">MODUL</div><button class="side-link" type="button" data-page="waterpass"><span class="side-icon">↕</span>Waterpass</button><button class="side-link" type="button" data-page="theodolite"><span class="side-icon">⌖</span>Theodolite</button><div class="sidebar-footer"><span class="status-dot"></span>Survey toolkit<small>v0.19.0</small></div></aside><div class="app-main"><main class="container">
+    <section class="page-view dashboard-view active" data-view="dashboard">
     <section class="intro">
       <div class="eyebrow"><span></span> SURVEI TERRESTRIS</div>
       <h1>Presisi dimulai<br><em>dari sebuah datum.</em></h1>
       <p>GEODESY SURVEY TOOLKIT · DIGITAL LEVELING · SURVEY COMPUTATION</p>
     </section>
+    <div class="dashboard-heading"><div><span class="eyebrow">WORKSPACE DATUM</span><h2>Pilih modul pekerjaan</h2><p>Mulai perhitungan dengan membuka modul yang kamu butuhkan.</p></div><span class="dashboard-version">DATUM / 0.19.0</span></div><div class="module-cards"><button class="module-card" type="button" data-page="waterpass"><span class="module-card-icon">↕</span><span class="module-card-tag">MODUL 01</span><strong>Waterpass</strong><span class="module-card-desc">Uji kolimasi, pengukuran beda tinggi, koreksi, dan visualisasi long section.</span><span class="module-card-action">Buka modul <b>↗</b></span></button><button class="module-card" type="button" data-page="theodolite"><span class="module-card-icon">⌖</span><span class="module-card-tag">MODUL 02</span><strong>Theodolite</strong><span class="module-card-desc">Uji instrumen, pengolahan sudut, perhitungan poligon, dan koordinat.</span><span class="module-card-action">Buka modul <b>↗</b></span></button></div><div class="dashboard-footnote"><span class="status-dot"></span>Dua modul tersedia · Modul lainnya akan ditambahkan bertahap.</div>
+    </section>
+    <section class="page-view module-view" data-view="waterpass"><div class="module-page-heading"><button class="back-dashboard" type="button" data-page="dashboard">← Dashboard</button><span class="eyebrow">MODUL 01 / WATERPASS</span><h1>Pengukuran <em>Waterpass.</em></h1><p>Pengujian instrumen, pengolahan data elevasi, dan analisis profil memanjang.</p></div>
     <section class="panel collimation-panel" id="ujiKolimasi">
       <div class="section-heading">
         <div><span class="step">01</span><div><h2>Uji Kolimasi Waterpass</h2><p>Hitung kesalahan garis bidik menggunakan dua posisi alat sesuai metode laporan praktikum.</p></div></div>
@@ -125,6 +129,8 @@
 
 
 
+    </section>
+    <section class="page-view module-view" data-view="theodolite"><div class="module-page-heading"><button class="back-dashboard" type="button" data-page="dashboard">← Dashboard</button><span class="eyebrow">MODUL 02 / THEODOLITE</span><h1>Pengolahan <em>Theodolite.</em></h1><p>Pemeriksaan alat, reduksi pengamatan, dan perhitungan poligon.</p></div>
     <section class="panel theodolite-panel" id="theodolite">
       <div class="section-heading">
         <div><span class="step">04</span><div><h2>Pengujian Theodolite</h2><p>Uji garis kolimasi horizontal dan uji indeks vertikal berdasarkan laporan praktikum.</p></div></div>
@@ -225,8 +231,9 @@
         <div class="panel chart-panel"><div class="section-heading compact"><div><h2>3. Visualisasi lintasan poligon</h2><p>Nama titik, koordinat X–Y, dan jarak setiap sisi berdasarkan hasil penyesuaian.</p></div></div><div id="polyPlot" class="polygon-plot"></div><div class="method-note" id="polySummary"></div></div><p class="disclaimer" id="polyConclusion"></p>
       </div>
     </section>
-    <footer>DATUM<span>.</span> <small>Precision starts with a reference. · Versi 0.18.2</small></footer>
-  </main>
-  <script src="script.js?v=0.18.2"></script>
+    </section>
+    <footer>DATUM<span>.</span> <small>Precision starts with a reference. · Versi 0.19.0</small></footer>
+  </main></div></div>
+  <script src="script.js?v=0.19.0"></script>
 </body>
 </html>
